@@ -51,7 +51,7 @@ def test_litellm_model_routes_and_parse_status(settings, monkeypatch):
     settings.llm_model = "deepseek-chat"
     settings.llm_strong_model = "qwen-plus"
     settings.llm_strong_reasoning_effort = "high"
-    settings.vlm_model = "gpt-6-luna"
+    settings.vlm_model = "custom-vlm-model"
     settings.llm_fallback_models = ["org/backup", "deepseek/backup", "plain"]
     completion = Mock(
         side_effect=[
@@ -77,7 +77,7 @@ def test_litellm_model_routes_and_parse_status(settings, monkeypatch):
     assert [c["model"] for c in calls] == [
         "deepseek-chat",
         "qwen-plus",
-        "gpt-6-luna",
+        "custom-vlm-model",
         "anthropic/claude",
     ]
     assert calls[1]["reasoning_effort"] == "high"

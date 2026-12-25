@@ -189,7 +189,7 @@ stateDiagram-v2
 
 ## 评测基准
 
-在 `backend/` 下运行 `python evals/run_disputeflow_eval.py --mode offline` 可一键复现 [离线评测报告](docs/eval_reports/disputeflow_eval_offline.md) 与 [JSON 轨迹](docs/eval_reports/disputeflow_eval_offline.json)（评测固定采用本地策略索引与确定性模拟器，保证可复现性）：
+在 `backend/` 下运行 `python evals/run_disputeflow_eval.py --mode offline` 即可一键复现完整 60 案评测（采用本地策略索引与确定性模拟器，确保结果可复现；评测说明见 [评测方法与复现指南](docs/eval_reports/README.md)）：
 
 | 离线基准指标（60 个合成履约争端案件） | 实测结果 |
 | :--- | ---: |
@@ -200,7 +200,7 @@ stateDiagram-v2
 | 直出路径（Direct）连续 3 轮全对率（Pass^3） | 58.33% |
 | 对抗复核路径（Critic）连续 3 轮全对率（Pass^3） | **98.33%** |
 
-评分器独立校验补救类型、退款金额、条款引用与证据引用，并在 5 折交叉验证上对比 Direct、Critic、阈值与 LinUCB 路由收益。另附小样本 3 轮 [历史实测 LLM 报告](docs/eval_reports/disputeflow_eval_llm.md)（运行 `--mode llm` 会将合成输入发送至你配置的在线模型接口并产生费用）。
+评分器独立校验补救类型、退款金额、条款引用与证据引用，并在 5 折交叉验证上对比 Direct、Critic、阈值与 LinUCB 路由收益；使用 `--mode llm` 可在任意 OpenAI 兼容模型上运行在线对比评测。
 
 ---
 
