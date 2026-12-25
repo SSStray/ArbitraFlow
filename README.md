@@ -7,6 +7,7 @@
 **让大模型在隔离受众边界内完成举证核验、时态条款检索与对抗复核，但将状态推进、人工终审与幂等结算牢牢锁定在确定性账本中。**
 
 <p>
+  <a href=".github/workflows/ci.yml"><img alt="CI" src="https://github.com/SSStray/ArbitraFlow/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-1f2937?style=flat-square"></a>
   <a href="backend/pyproject.toml"><img alt="Python 3.11" src="https://img.shields.io/badge/Python-3.11-2563EB?style=flat-square&logo=python&logoColor=white"></a>
   <a href="backend/app/api/routes.py"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-REST%20%2B%20SSE-009688?style=flat-square&logo=fastapi&logoColor=white"></a>
@@ -17,18 +18,43 @@
   <a href="docker-compose.yml"><img alt="Docker Compose" src="https://img.shields.io/badge/Docker%20Compose-v2-2496ED?style=flat-square&logo=docker&logoColor=white"></a>
 </p>
 
-[项目定位](#项目定位) · [系统架构](#系统架构) · [核验裁决与状态机](#核验裁决与状态机) · [可验证演示场景](#可验证演示场景) · [评测基准](#评测基准) · [快速开始](#快速开始) · [官方 MCP 服务](#官方-mcp-服务) · [核心源码与目录](#核心源码与目录)
+[界面预览](#界面预览) · [项目定位](#项目定位) · [系统架构](#系统架构) · [核验裁决与状态机](#核验裁决与状态机) · [快速开始](#快速开始) · [可靠性与运维手册](docs/reliability-and-runbook.md) · [六大支柱技术深挖](docs/interview-qa-six-pillars.md) · [开发规范](CONTRIBUTING.md)
 
 </div>
 
 > [!NOTE]
-> **模拟执行边界**：ArbitraFlow 提供完整的中文 React 运营工作台与确定性审批执行链，但**所有结算动作均通过本地回执模拟器执行，不发生真实资金划转**；内置政策条款与争议案件均为合成数据。默认开箱即用确定性模型与本地向量检索，无需任何外部 API Key。
+> **模拟执行边界 & 零后端体验模式**：ArbitraFlow 提供完整的 5 模块中文 React 治理工作台与确定性审批执行链，**所有结算动作均通过本地回执模拟器执行，不发生真实资金划转**；内置政策条款与争议案件均为合成数据。启动前端后可直接点击右上角 **「体验示例（免后端）」** 离线体验全流程，或通过 `./scripts/dev-up.sh` 一键拉起全栈 Docker 环境（默认离线确定性模型，无需任何外部 API Key）。
+
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/images/cases-queue.png"><img src="docs/images/cases-queue.png" width="100%" alt="履约争议案件队列总览：4 项运营 KPI、分状态筛选、高密度案件表与自定义建案入口"></a><br>
+      <b>案件队列总览（KPI + 状态分栏 + 自定义建案）</b>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/images/adjudication-diagnostics.png"><img src="docs/images/adjudication-diagnostics.png" width="100%" alt="三栏审理台：紧凑 Agent 诊断条、LinUCB 8 维特征、6 项零 Token 护栏与可点击溯源裁决链"></a><br>
+      <b>诊断条、Bandit 路由、零 Token 护栏与可点击溯源链</b>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/images/intake-evidence.png"><img src="docs/images/intake-evidence.png" width="100%" alt="多模态举证与可见域切换：拖拽/文本双模举证、MinIO 哈希存证与常驻右侧风控侧栏"></a><br>
+      <b>可见域实时切换、多模态举证与常驻风控侧栏</b>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/images/observability-outbox.png"><img src="docs/images/observability-outbox.png" width="100%" alt="路由与系统监控：Bandit 统计、RabbitMQ 事务 Outbox 投递台账与一键重放"></a><br>
+      <b>Bandit 观测、RabbitMQ Outbox 台账与一键重放</b>
+    </td>
+  </tr>
+</table>
 
 <a href="docs/assets/architecture.svg">
   <img src="docs/assets/architecture.svg" alt="ArbitraFlow 系统架构：买卖双方双隔离房间与人工终审员经 React/Nginx 接入 FastAPI 确定性状态机与 ContextLens，LangGraph 执行三路并行核验、RFC 8785 封卷、确定性校验与 LinUCB 对抗复核路由并在 interrupt 暂停交由人工审批与幂等模拟结算" width="100%">
 </a>
 
-<sub>架构图按当前主干源码绘制，区分业务调用、审批执行与补偿、草案回传与基础设施依赖四类边界。点击图片可放大查看原生矢量 SVG；深度设计详见 [架构与不变量文档](docs/architecture.md)。</sub>
+<sub>架构图按当前主干源码绘制，区分业务调用、审批执行与补偿、草案回传与基础设施依赖四类边界。点击图片可放大查看原生矢量 SVG；深度设计详见 [架构与不变量文档](docs/architecture.md)、[可靠性与运维手册](docs/reliability-and-runbook.md) 与 [六大支柱面试深挖](docs/interview-qa-six-pillars.md)。</sub>
 
 ---
 
@@ -211,7 +237,8 @@ stateDiagram-v2
 ```bash
 git clone https://github.com/SSStray/ArbitraFlow.git && cd ArbitraFlow
 cp .env.example .env
-docker compose up -d --build
+./scripts/dev-up.sh      # 校验 Compose、一键拉起全栈并等待健康就绪
+./scripts/stack-test.sh  # 跑通建案、跨房隔离、MCP、时间窗 RRF、裁决、幂等结算与冲正冒烟
 ```
 
 | 服务 | 默认地址 | 说明 |
@@ -328,7 +355,8 @@ FastMCP 服务支持 Streamable HTTP（`http://localhost:5173/mcp` 或 `http://l
 | `POST /cases/{id}/execute` | 携带审批返回的 `review_id`、`draft_hash`、`fencing_token` 执行模拟结算 |
 | `POST /cases/{id}/compensate` | 凭 `action_id` 与当前 `fencing_token` 单次冲正模拟回执 |
 | `GET /cases/{id}/events` | 支持 `Last-Event-ID` 的强类型 SSE 流（`follow=false` 执行有限历史重放） |
-| `GET /cases/{id}/traces`, `GET /bandit/metrics` | 查询脱敏 OTel Span 与 LinUCB 汇总反馈指标 |
+| `GET /cases/{id}/traces`, `GET /bandit/metrics` | 查询脱敏 OTel Span（含分域记忆压缩统计）与 LinUCB 汇总反馈指标 |
+| `GET /ops/outbox`, `POST /ops/outbox/replay` | 查看 RabbitMQ 事务 Outbox 投递状态台账与手动触发失败事件重放 |
 | `GET /mcp/tools`, `POST /cases/{id}/mcp/call` | 查看或按 `actor_role`、`name`、`arguments` 调用只读工具契约 |
 
 - **幂等与退款上限**：`/review`、`/execute`、`/compensate` 均要求 `Idempotency-Key`。超时后原样重放返回同一结果；变更载荷或过期 Token 返回 HTTP `409`。修改批准会追加独立哈希的人工修订版本。整分退款上限为 `min(requested_amount, order_amount) - refunded_amount`（默认已退为 `0`）；生产远端结算适配器必须按操作 ID 持久化去重。

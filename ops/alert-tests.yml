@@ -1,0 +1,42 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'arbitraflow_outbox_pending'
+        values: '25 25 25 25 25'
+      - series: 'arbitraflow_outbox_failed'
+        values: '0 2 2 2 2'
+      - series: 'arbitraflow_redis_up'
+        values: '1 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ArbitraFlowOutboxBacklog
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              component: outbox
+            exp_annotations:
+              summary: "ArbitraFlow Outbox 待投递事件积压超过阈值"
+              description: "当前待投递 outbox_events 数量超过 20 且持续 3 分钟，请检查 RabbitMQ 连通性或通过 /api/ops/outbox/replay 手动重放。"
+      - eval_time: 4m
+        alertname: ArbitraFlowOutboxFailures
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              component: outbox
+            exp_annotations:
+              summary: "ArbitraFlow 存在投递失败的 Outbox 事件"
+              description: "至少有 1 条事务发件箱事件处于 FAILED 状态超过 2 分钟，请排查死信队列 arbitraflow.dlq 并触发重放。"
+      - eval_time: 3m
+        alertname: ArbitraFlowRedisCoordinationDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              component: redis
+            exp_annotations:
+              summary: "Redis 分布式锁与 SSE 总线不可用"
+              description: "多实例并发互斥锁与 SSE 实时事件广播已降级或不可用，需立即排查 Redis 实例状态。"

@@ -1,0 +1,53 @@
+groups:
+  - name: arbitraflow-reliability
+    interval: 30s
+    rules:
+      - alert: ArbitraFlowOutboxBacklog
+        expr: arbitraflow_outbox_pending > 20
+        for: 3m
+        labels:
+          severity: warning
+          component: outbox
+        annotations:
+          summary: "ArbitraFlow Outbox 待投递事件积压超过阈值"
+          description: "当前待投递 outbox_events 数量超过 20 且持续 3 分钟，请检查 RabbitMQ 连通性或通过 /api/ops/outbox/replay 手动重放。"
+
+      - alert: ArbitraFlowOutboxFailures
+        expr: arbitraflow_outbox_failed > 0
+        for: 2m
+        labels:
+          severity: critical
+          component: outbox
+        annotations:
+          summary: "ArbitraFlow 存在投递失败的 Outbox 事件"
+          description: "至少有 1 条事务发件箱事件处于 FAILED 状态超过 2 分钟，请排查死信队列 arbitraflow.dlq 并触发重放。"
+
+      - alert: ArbitraFlowGuardrailBlockSpike
+        expr: (rate(arbitraflow_guardrail_blocks_total[10m]) / clamp_min(rate(arbitraflow_adjudications_total[10m]), 0.001)) > 0.15
+        for: 5m
+        labels:
+          severity: warning
+          component: verifier
+        annotations:
+          summary: "零 Token 护栏拦截率高于 15%"
+          description: "近期裁决草案触发零 Token 确定性护栏拦截比例异常升高，请检查上游模型路由与生效政策语料。"
+
+      - alert: ArbitraFlowApprovalExpirySpike
+        expr: increase(arbitraflow_approval_expired_total[15m]) >= 5
+        for: 1m
+        labels:
+          severity: warning
+          component: hitl
+        annotations:
+          summary: "人工终审批复超时回退激增"
+          description: "15 分钟内至少 5 笔已批准案件因超过 expires_at 未执行而回退至 VERIFIED，请检查结算执行链路与人工值班队列。"
+
+      - alert: ArbitraFlowRedisCoordinationDown
+        expr: arbitraflow_redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: redis
+        annotations:
+          summary: "Redis 分布式锁与 SSE 总线不可用"
+          description: "多实例并发互斥锁与 SSE 实时事件广播已降级或不可用，需立即排查 Redis 实例状态。"
