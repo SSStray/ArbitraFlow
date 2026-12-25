@@ -9,12 +9,12 @@ from app.db.models import OutboxEvent
 from app.schemas.domain import utcnow
 
 log = logging.getLogger(__name__)
-EXCHANGE = "disputeflow.events"
-DLX = "disputeflow.dlx"
-DLQ = "disputeflow.dlq"
+EXCHANGE = "arbitraflow.events"
+DLX = "arbitraflow.dlx"
+DLQ = "arbitraflow.dlq"
 BINDINGS = {
-    "disputeflow.evidence.processing": ("case.evidence.uploaded", "case.frozen"),
-    "disputeflow.settlement.notifications": ("case.adjudicated", "case.settlement.*"),
+    "arbitraflow.evidence.processing": ("case.evidence.uploaded", "case.frozen"),
+    "arbitraflow.settlement.notifications": ("case.adjudicated", "case.settlement.*"),
 }
 
 

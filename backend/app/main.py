@@ -54,7 +54,7 @@ def create_app(settings=None):
             await asyncio.gather(*workers)
             service.close()
 
-    app = FastAPI(title="DisputeFlow", lifespan=lifespan)
+    app = FastAPI(title="ArbitraFlow", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,

@@ -21,7 +21,7 @@ Role = Annotated[str, Field(pattern="^(ADMIN|BUYER|MERCHANT)$")]
 
 def create_mcp_server(service: DisputeOrchestrationService) -> FastMCP:
     server = FastMCP(
-        "DisputeFlow",
+        "ArbitraFlow",
         stateless_http=True,
         json_response=True,
         streamable_http_path="/",

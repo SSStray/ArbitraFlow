@@ -120,7 +120,7 @@ def test_cross_origin_embedding_requires_separate_key(settings, base):
     with pytest.raises(ValueError) as exc:
         client.embed("query")
     assert str(exc.value) == (
-        "DISPUTEFLOW_EMBEDDING_API_KEY is required when embedding_base_url "
+        "ARBITRAFLOW_EMBEDDING_API_KEY is required when embedding_base_url "
         "uses a different origin than llm_base_url"
     )
     handler.assert_not_called()

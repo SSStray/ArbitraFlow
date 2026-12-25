@@ -250,10 +250,10 @@ def test_pgvector_statements_bound_and_filtered(settings):
         assert "sample query" not in str(sql) and params["day"] == date(2026, 1, 1)
 
 
-if os.getenv("DISPUTEFLOW_TEST_PG_URL"):
+if os.getenv("ARBITRAFLOW_TEST_PG_URL"):
 
     def test_real_pg16_store(settings):
-        engine = create_engine(os.environ["DISPUTEFLOW_TEST_PG_URL"])
+        engine = create_engine(os.environ["ARBITRAFLOW_TEST_PG_URL"])
         schema = "policy_test_" + secrets.token_hex(6)
         with engine.begin() as db:
             assert db.scalar(text("SHOW server_version")).startswith("16.")
@@ -321,9 +321,9 @@ def test_redis_lock_notify_and_rate_limit(settings):
         and "redis.call('del'" in script
     )
     bus.publish_case_event("x", 19)
-    redis.publish.assert_called_once_with("disputeflow:events:x", "19")
+    redis.publish.assert_called_once_with("arbitraflow:events:x", "19")
     sub = bus.subscribe("x")
-    sub.subscribe.assert_called_once_with("disputeflow:events:x")
+    sub.subscribe.assert_called_once_with("arbitraflow:events:x")
     redis.eval.side_effect = [1, 2]
     assert bus.check_rate_limit("x", 1, 10)
     assert not bus.check_rate_limit("x", 1, 10)
@@ -416,19 +416,19 @@ def test_outbox_transaction_confirm_and_retry(service, cid, approved):
         assert relay.relay_once() == len(rows)
         assert relay.relay_once() == 0
         assert channel.confirm_delivery.call_count == 2
-        for exchange in ("disputeflow.events", "disputeflow.dlx"):
+        for exchange in ("arbitraflow.events", "arbitraflow.dlx"):
             channel.exchange_declare.assert_any_call(
                 exchange=exchange, exchange_type="topic", durable=True
             )
-        channel.queue_declare.assert_any_call(queue="disputeflow.dlq", durable=True)
+        channel.queue_declare.assert_any_call(queue="arbitraflow.dlq", durable=True)
         for queue in (
-            "disputeflow.evidence.processing",
-            "disputeflow.settlement.notifications",
+            "arbitraflow.evidence.processing",
+            "arbitraflow.settlement.notifications",
         ):
             channel.queue_declare.assert_any_call(
                 queue=queue,
                 durable=True,
-                arguments={"x-dead-letter-exchange": "disputeflow.dlx"},
+                arguments={"x-dead-letter-exchange": "arbitraflow.dlx"},
             )
         for call in channel.basic_publish.call_args_list:
             params = call.kwargs
@@ -517,7 +517,7 @@ def test_mock_transport_takes_precedence_over_litellm(settings):
 
 
 def test_minio_credentials_and_integrity(monkeypatch):
-    for name in ("DISPUTEFLOW_S3_ACCESS_KEY", "DISPUTEFLOW_S3_SECRET_KEY"):
+    for name in ("ARBITRAFLOW_S3_ACCESS_KEY", "ARBITRAFLOW_S3_SECRET_KEY"):
         monkeypatch.delenv(name, raising=False)
     key, secret = secrets.token_urlsafe(), secrets.token_urlsafe()
     monkeypatch.setenv("MINIO_ROOT_USER", key)
@@ -582,7 +582,7 @@ def test_otel_export_sanitization(settings, langfuse, request):
         exporter.assert_called_once_with(endpoint=endpoint, headers=headers, timeout=2)
         exporter.return_value.export.assert_called_once()
         (span,) = exporter.return_value.export.call_args.args[0]
-        assert span.resource.attributes["service.name"] == "disputeflow-agent"
+        assert span.resource.attributes["service.name"] == "arbitraflow"
         assert span.name == "draft" and dict(span.attributes) == {
             "latency_ms": 3.25,
             "success": True,
@@ -644,20 +644,20 @@ def test_otel_preserves_call_times_through_sql_and_export(service):
 
 @pytest.mark.parametrize("driver", ["psycopg", "psycopg2"])
 def test_checkpoint_driver_removed(settings, driver):
-    settings.checkpoint_url = f"postgresql+{driver}://postgres:5432/disputeflow"
+    settings.checkpoint_url = f"postgresql+{driver}://postgres:5432/arbitraflow"
     with patch(
         "langgraph.checkpoint.postgres.PostgresSaver.from_conn_string"
     ) as connect:
         with checkpoint_saver(settings) as saver:
             saver.setup.assert_called_once()
-        connect.assert_called_once_with("postgresql://postgres:5432/disputeflow")
+        connect.assert_called_once_with("postgresql://postgres:5432/arbitraflow")
 
 
 def test_compose_stack_and_proxy():
     raw = (ROOT / "docker-compose.yml").read_text()
     config = yaml.safe_load(raw)
     services = config["services"]
-    assert config["name"] == "disputeflow" and "devflow" not in raw
+    assert config["name"] == "arbitraflow" and "devflow" not in raw
     assert not re.search(r"\$\{[A-Z_]+(?!:-)[}?]", raw)
     assert {s for s, v in services.items() if "profiles" not in v} == {
         "postgres",
@@ -720,9 +720,9 @@ def test_compose_stack_and_proxy():
         ("S3_ENDPOINT", "minio:9000"),
         ("MILVUS_URI", "milvus:19530"),
     ):
-        assert host in env["DISPUTEFLOW_" + variable]
-    assert env["DISPUTEFLOW_VECTOR_STORE"].endswith(":-pgvector}")
-    assert env["DISPUTEFLOW_LLM_PROVIDER_MODE"].endswith(":-litellm}")
+        assert host in env["ARBITRAFLOW_" + variable]
+    assert env["ARBITRAFLOW_VECTOR_STORE"].endswith(":-pgvector}")
+    assert env["ARBITRAFLOW_LLM_PROVIDER_MODE"].endswith(":-litellm}")
     nginx = (ROOT / "frontend/nginx.conf").read_text()
     for directive in (
         "proxy_buffering off;",

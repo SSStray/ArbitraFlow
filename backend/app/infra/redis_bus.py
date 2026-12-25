@@ -62,7 +62,7 @@ class RedisCoordinationBus:
             if self.client is None or case_id in held:
                 yield
                 return
-            key, token = f"disputeflow:lock:{case_id}", secrets.token_hex(24)
+            key, token = f"arbitraflow:lock:{case_id}", secrets.token_hex(24)
             deadline = time.monotonic() + 3
             delay = 0.025
             try:
@@ -96,7 +96,7 @@ class RedisCoordinationBus:
     def publish_case_event(self, case_id, event_id):
         if self.client is not None:
             try:
-                self.client.publish(f"disputeflow:events:{case_id}", str(event_id))
+                self.client.publish(f"arbitraflow:events:{case_id}", str(event_id))
             except self.errors as exc:
                 log.warning(
                     "Redis notification failed (%s), SQL replay available",
@@ -108,7 +108,7 @@ class RedisCoordinationBus:
             return None
         sub = self.client.pubsub(ignore_subscribe_messages=True)
         try:
-            sub.subscribe(f"disputeflow:events:{case_id}")
+            sub.subscribe(f"arbitraflow:events:{case_id}")
             return sub
         except Exception:
             sub.close()
@@ -120,7 +120,7 @@ class RedisCoordinationBus:
         if self.client is None:
             return True
         return (
-            self.client.eval(RATE, 1, f"disputeflow:rate:{key}", window_seconds)
+            self.client.eval(RATE, 1, f"arbitraflow:rate:{key}", window_seconds)
             <= limit
         )
 

@@ -7,13 +7,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 def llm_field(name, default=None):
     return Field(
-        default, validation_alias=AliasChoices("DISPUTEFLOW_LLM_" + name, "LLM_" + name)
+        default, validation_alias=AliasChoices("ARBITRAFLOW_LLM_" + name, "LLM_" + name)
     )
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="DISPUTEFLOW_",
+        env_prefix="ARBITRAFLOW_",
         populate_by_name=True,
         env_ignore_empty=True,
         extra="ignore",
@@ -26,13 +26,13 @@ class Settings(BaseSettings):
     s3_access_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices(
-            "DISPUTEFLOW_S3_ACCESS_KEY", "MINIO_ROOT_USER", "AWS_ACCESS_KEY_ID"
+            "ARBITRAFLOW_S3_ACCESS_KEY", "MINIO_ROOT_USER", "AWS_ACCESS_KEY_ID"
         ),
     )
     s3_secret_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices(
-            "DISPUTEFLOW_S3_SECRET_KEY", "MINIO_ROOT_PASSWORD", "AWS_SECRET_ACCESS_KEY"
+            "ARBITRAFLOW_S3_SECRET_KEY", "MINIO_ROOT_PASSWORD", "AWS_SECRET_ACCESS_KEY"
         ),
     )
     s3_region: str = "us-east-1"
@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     rerank_model: str = "rerank-v3.5"
     milvus_uri: str = "http://localhost:19530"
     milvus_token: SecretStr | None = None
-    milvus_collection: str = "disputeflow_policies"
+    milvus_collection: str = "arbitraflow_policies"
     otlp_endpoint: str | None = None
     langfuse_url: str | None = None
     langfuse_public_key: SecretStr | None = None

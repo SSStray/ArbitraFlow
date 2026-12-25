@@ -22,7 +22,7 @@
 </div>
 
 > [!NOTE]
-> **模拟执行边界**：ArbitraFlow（`disputeflow-agent`）提供完整的中文 React 运营工作台与确定性审批执行链，但**所有结算动作均通过本地回执模拟器执行，不发生真实资金划转**；内置政策条款与争议案件均为合成数据。默认开箱即用确定性模型与本地向量检索，无需任何外部 API Key。
+> **模拟执行边界**：ArbitraFlow 提供完整的中文 React 运营工作台与确定性审批执行链，但**所有结算动作均通过本地回执模拟器执行，不发生真实资金划转**；内置政策条款与争议案件均为合成数据。默认开箱即用确定性模型与本地向量检索，无需任何外部 API Key。
 
 <a href="docs/assets/architecture.svg">
   <img src="docs/assets/architecture.svg" alt="ArbitraFlow 系统架构：买卖双方双隔离房间与人工终审员经 React/Nginx 接入 FastAPI 确定性状态机与 ContextLens，LangGraph 执行三路并行核验、RFC 8785 封卷、确定性校验与 LinUCB 对抗复核路由并在 interrupt 暂停交由人工审批与幂等模拟结算" width="100%">
@@ -56,7 +56,7 @@
 | **正式案件、审理与事件账本** | **FastAPI 确定性服务 + PostgreSQL 16** | 唯一拥有 `CaseState` 转移、`fencing_token`、冻结卷宗、哈希链草案、审批决定、模拟回执与 SSE 事件游标 |
 | **认知断点与恢复线程** | **LangGraph Checkpointer** | 持久化 `adjudication_graph` 在 `HUMAN_REVIEW` 的 `interrupt` 快照与冻结线程 ID，崩溃重启后可原地恢复 |
 | **原始与脱敏证据对象** | **MinIO（双 Bucket）/ 本地 FS** | Raw 桶保存 SHA-256 寻址原始文件，Redacted 桶仅保存白名单 JSON 投影，读取强制摘要校验 |
-| **异步出箱事件** | **RabbitMQ（Outbox + DLX/DLQ）** | 事务出箱持久化确认投递至 `disputeflow.events`；下游按消息 ID 去重，拒收经 `disputeflow.dlx` 转 `disputeflow.dlq` |
+| **异步出箱事件** | **RabbitMQ（Outbox + DLX/DLQ）** | 事务出箱持久化确认投递至 `arbitraflow.events`；下游按消息 ID 去重，拒收经 `arbitraflow.dlx` 转 `arbitraflow.dlq` |
 | **分布式锁与唤醒信号** | **Redis 7** | 可续期案件锁与提交后事件 ID 唤醒；SSE 始终按受众读 SQL 与 `Last-Event-ID`，断线自动轮询兜底 |
 
 ### Agent 角色矩阵
@@ -81,7 +81,7 @@
 | **FastAPI / SQLAlchemy / LangGraph** | 隔离接待、三路并行核验、RFC 8785 不可变卷宗、可恢复裁决（`interrupt`）与确定性状态机。 |
 | **PostgreSQL 16 / pgvector / 可选 Milvus** | 案件账本、Checkpoints、时态政策版本；余弦相似度与词法/BM25 通过 RRF 融合，可选接 API 重排。 |
 | **Redis 7** | 可续期案件锁与提交后事件 ID 推送；SSE 始终按受众读 SQL 并支持 `Last-Event-ID`，断线自动轮询 SQL。 |
-| **RabbitMQ** | 事务发件箱 + 持久化确认发布至 `disputeflow.events`；下游按消息 ID 去重，拒收路由至 `disputeflow.dlx` → `disputeflow.dlq`。 |
+| **RabbitMQ** | 事务发件箱 + 持久化确认发布至 `arbitraflow.events`；下游按消息 ID 去重，拒收路由至 `arbitraflow.dlx` → `arbitraflow.dlq`。 |
 | **MinIO + boto3** | Raw 原始桶与 Redacted 脱敏桶分离，Path-Style 访问，读取强制校验 SHA-256 摘要。 |
 | **OpenTelemetry** | 工作台始终保留完整 SQL Trace；对外导出仅包含白名单 Span 名称、数值指标、模型配置与已校验前缀摘要。 |
 
@@ -200,7 +200,7 @@ stateDiagram-v2
 | 直出路径（Direct）连续 3 轮全对率（Pass^3） | 58.33% |
 | 对抗复核路径（Critic）连续 3 轮全对率（Pass^3） | **98.33%** |
 
-评分器独立校验补救类型、退款金额、条款引用与证据引用，并在 5 折交叉验证上对比 Direct、Critic、阈值与 LinUCB 路由收益。另附小样本 3 轮实测报告 [disputeflow_eval_llm.md](docs/eval_reports/disputeflow_eval_llm.md)（运行 `--mode llm` 会将合成输入发送至你配置的在线模型接口并产生费用）。
+评分器独立校验补救类型、退款金额、条款引用与证据引用，并在 5 折交叉验证上对比 Direct、Critic、阈值与 LinUCB 路由收益。另附小样本 3 轮 [历史实测 LLM 报告](docs/eval_reports/disputeflow_eval_llm.md)（运行 `--mode llm` 会将合成输入发送至你配置的在线模型接口并产生费用）。
 
 ---
 
@@ -218,7 +218,7 @@ docker compose up -d --build
 | :--- | :--- | :--- |
 | 中文运营工作台（React + Nginx） | http://localhost:5173 | 点击 **创建演示案件（含冲突证据）** 立即体验 |
 | 后端 API 与 Swagger 文档 | http://localhost:8020/docs | 健康检查见 [`/api/health`](http://localhost:8020/api/health) |
-| RabbitMQ 管理台 | http://localhost:15672 | `disputeflow.events`、`disputeflow.dlx`、`disputeflow.dlq` |
+| RabbitMQ 管理台 | http://localhost:15672 | `arbitraflow.events`、`arbitraflow.dlx`、`arbitraflow.dlq` |
 | MinIO 控制台 | http://localhost:9001 | Raw 原始证据桶与 Redacted 脱敏投影桶 |
 
 执行 `docker compose ps -a` 确认 `buckets` 初始化容器正常退出；`docker compose down` 停止服务并保留命名卷；排查启动问题使用 `docker compose logs backend buckets postgres rabbitmq`。
@@ -237,7 +237,7 @@ docker compose up -d --build
 | 可选 Profiles | `LANGFUSE_PORT=3000`, `MILVUS_PORT=19530`, `LITELLM_PORT=4000` |
 
 - 修改 `MINIO_PORT` 时，须同步更新 `LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT` 为浏览器可访问地址（默认 `http://localhost:9000`）以保证 Langfuse 媒体签名有效；事件上报使用容器内 MinIO 地址。
-- **访问边界**：默认端口仅绑定 loopback。`DISPUTEFLOW_ADMIN_TOKEN` 留空表示允许本地匿名操作员访问；对外共享前请配置高强度随机 Token、替换所有示例口令与加密默认值、确保连接串凭证为 URL-safe、保密 `.env` 并启用 TLS/网络隔离。工作台仅在内存中保存 Token；订单 `title` 与 `issue` 对双方可见，勿写入私密备注。
+- **访问边界**：默认端口仅绑定 loopback。`ARBITRAFLOW_ADMIN_TOKEN` 留空表示允许本地匿名操作员访问；对外共享前请配置高强度随机 Token、替换所有示例口令与加密默认值、确保连接串凭证为 URL-safe、保密 `.env` 并启用 TLS/网络隔离。工作台仅在内存中保存 Token；订单 `title` 与 `issue` 对双方可见，勿写入私密备注。
 
 </details>
 
@@ -248,12 +248,12 @@ docker compose up -d --build
 
 | Profile | 启动与配置说明 |
 | :--- | :--- |
-| **Milvus** | 执行 `docker compose --profile milvus up -d --wait etcd milvus`，设置 `DISPUTEFLOW_VECTOR_STORE=milvus` 后运行 `docker compose --profile milvus up -d --build`（共享 MinIO，端口 `19530`）。 |
-| **Langfuse v3** | 设置随机 salt、64 位十六进制加密密钥与 NextAuth Secret，执行 `docker compose --profile langfuse up -d`；在 http://localhost:3000 建项目并填入 `DISPUTEFLOW_LANGFUSE_*` 后重建 `backend`（也可直接设 `DISPUTEFLOW_OTLP_ENDPOINT`）。 |
-| **LiteLLM Proxy** | 需 `DISPUTEFLOW_OFFLINE=false`；配置上游 `OPENAI_API_KEY` 与独立的 `LITELLM_MASTER_KEY`，将 `DISPUTEFLOW_LLM_BASE_URL=http://litellm:4000/v1`、`DISPUTEFLOW_LLM_API_KEY` 指向代理密钥后执行 `docker compose --profile litellm up -d`（宿主机端口 `4000`）。 |
+| **Milvus** | 执行 `docker compose --profile milvus up -d --wait etcd milvus`，设置 `ARBITRAFLOW_VECTOR_STORE=milvus` 后运行 `docker compose --profile milvus up -d --build`（共享 MinIO，端口 `19530`）。 |
+| **Langfuse v3** | 设置随机 salt、64 位十六进制加密密钥与 NextAuth Secret，执行 `docker compose --profile langfuse up -d`；在 http://localhost:3000 建项目并填入 `ARBITRAFLOW_LANGFUSE_*` 后重建 `backend`（也可直接设 `ARBITRAFLOW_OTLP_ENDPOINT`）。 |
+| **LiteLLM Proxy** | 需 `ARBITRAFLOW_OFFLINE=false`；配置上游 `OPENAI_API_KEY` 与独立的 `LITELLM_MASTER_KEY`，将 `ARBITRAFLOW_LLM_BASE_URL=http://litellm:4000/v1`、`ARBITRAFLOW_LLM_API_KEY` 指向代理密钥后执行 `docker compose --profile litellm up -d`（宿主机端口 `4000`）。 |
 
-- **直连在线模型**：设 `DISPUTEFLOW_OFFLINE=false` 并配置兼容 OpenAI 的 Key、Model 与 Base URL。进程内 LiteLLM SDK 无需启动 Proxy Profile，Fallback 模型使用 JSON 数组；HTTPX 适配器同时兼容旧环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`。
-- **在线模式隐私提示**：开启在线模式后，接待节点会发送当前参与方近期对话；开启 `DISPUTEFLOW_VLM_ENABLED=true` 会将上传图片发送至视觉模型，请仅接入合规授权服务商。Embedding 与 Rerank 独立于聊天开关配置。
+- **直连在线模型**：设 `ARBITRAFLOW_OFFLINE=false` 并配置兼容 OpenAI 的 Key、Model 与 Base URL。进程内 LiteLLM SDK 无需启动 Proxy Profile，Fallback 模型使用 JSON 数组；HTTPX 适配器同时兼容旧环境变量 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`。
+- **在线模式隐私提示**：开启在线模式后，接待节点会发送当前参与方近期对话；开启 `ARBITRAFLOW_VLM_ENABLED=true` 会将上传图片发送至视觉模型，请仅接入合规授权服务商。Embedding 与 Rerank 独立于聊天开关配置。
 
 </details>
 
@@ -268,13 +268,13 @@ python -m venv .venv
 python -m pip install -e './backend[infra,test]'
 (cd frontend && npm ci && npm run build)
 cd backend
-export DISPUTEFLOW_OFFLINE=true
+export ARBITRAFLOW_OFFLINE=true
 pytest -v
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8020
 ```
 
 - 本地服务在 http://localhost:8020 托管编译后的前端（热更新可在 `frontend/` 执行 `npm run dev`），底层自动切换 SQLite WAL、本地文件桶、进程内锁与 BM25/LSA 策略索引。
-- 默认 `pytest` 对外部组件使用 Mock；如需覆盖真实 `pgvector` 测试，设置 `DISPUTEFLOW_TEST_PG_URL` 指向独立的 PostgreSQL 16（已启用 `pgvector` 且具建表权限）。
+- 默认 `pytest` 对外部组件使用 Mock；如需覆盖真实 `pgvector` 测试，设置 `ARBITRAFLOW_TEST_PG_URL` 指向独立的 PostgreSQL 16（已启用 `pgvector` 且具建表权限）。
 
 </details>
 
@@ -287,7 +287,7 @@ FastMCP 服务支持 Streamable HTTP（`http://localhost:5173/mcp` 或 `http://l
 ```json
 {
   "mcpServers": {
-    "disputeflow": {
+    "arbitraflow": {
       "command": "docker",
       "args": ["compose", "exec", "-T", "backend", "python", "-m", "app.mcp.server"]
     }
@@ -358,13 +358,13 @@ FastMCP 服务支持 Streamable HTTP（`http://localhost:5173/mcp` 或 `http://l
 }
 ```
 
-- 空库自动注入内置语料。PostgreSQL 结合余弦距离与文本/二元组分数做 RRF；Milvus 在标量过滤后的余弦候选上融合 BM25；设置 `DISPUTEFLOW_RERANK_PROVIDER=api`（配 URL、模型与密钥）可追加重排阶段。
-- 本地特征哈希在宿主机模式为 `64` 维、Compose 模式为 `1536` 维。远程 `openai_compatible` Embedding 仅在未设 URL 或与聊天 URL 同源时复用聊天 Key（异源须配 `DISPUTEFLOW_EMBEDDING_API_KEY`）。切换模型或维度须新建表/集合重嵌（`pgvector` HNSW 最高支持 `2000` 维）。
-- 远程向量库异常默认 fail-closed；设 `DISPUTEFLOW_VECTOR_ALLOW_FALLBACK=true` 可在故障期间允许只读本地回退，恢复后重启 `backend` 即可恢复写入。
+- 空库自动注入内置语料。PostgreSQL 结合余弦距离与文本/二元组分数做 RRF；Milvus 在标量过滤后的余弦候选上融合 BM25；设置 `ARBITRAFLOW_RERANK_PROVIDER=api`（配 URL、模型与密钥）可追加重排阶段。
+- 本地特征哈希在宿主机模式为 `64` 维、Compose 模式为 `1536` 维。远程 `openai_compatible` Embedding 仅在未设 URL 或与聊天 URL 同源时复用聊天 Key（异源须配 `ARBITRAFLOW_EMBEDDING_API_KEY`）。切换模型或维度须新建表/集合重嵌（`pgvector` HNSW 最高支持 `2000` 维）。
+- 远程向量库异常默认 fail-closed；设 `ARBITRAFLOW_VECTOR_ALLOW_FALLBACK=true` 可在故障期间允许只读本地回退，恢复后重启 `backend` 即可恢复写入。
 
 </details>
 
-> **证据与模型边界提醒**：自动化隐私检查基于精确私密备注、哨兵规则与结构化白名单，不能保证拦截所有改写表述或任意形态 PII，因此原始桶、检查点与数据库备份仍需独立的宿主机访问控制；在线 Bandit 奖励以“人工未经修改直接批准”作为质量代理（`utility = quality - DISPUTEFLOW_LAMBDA_COST * cost`，Critic 单位成本 `1.0`）。
+> **证据与模型边界提醒**：自动化隐私检查基于精确私密备注、哨兵规则与结构化白名单，不能保证拦截所有改写表述或任意形态 PII，因此原始桶、检查点与数据库备份仍需独立的宿主机访问控制；在线 Bandit 奖励以“人工未经修改直接批准”作为质量代理（`utility = quality - ARBITRAFLOW_LAMBDA_COST * cost`，Critic 单位成本 `1.0`）。
 
 ---
 
@@ -388,7 +388,7 @@ ArbitraFlow/
 ├── backend/
 │   ├── app/
 │   │   ├── api/routes.py                 # REST 接口、受众守卫与强类型 SSE 流
-│   │   ├── config.py                     # DISPUTEFLOW_* 配置与适配器开关
+│   │   ├── config.py                     # ARBITRAFLOW_* 配置与适配器开关
 │   │   ├── db/                           # PostgreSQL 16 / SQLite WAL 引擎与账本 ORM 模型
 │   │   ├── harness/                      # ContextLens、模型网关、Profile、脱敏 OTel 与校验器
 │   │   ├── infra/                        # RabbitMQ Outbox/DLX/DLQ 与 Redis 可续期锁/事件唤醒

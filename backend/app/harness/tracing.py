@@ -106,7 +106,7 @@ def _provider(endpoint, auth_header):
             headers = {"Authorization": auth_header} if auth_header else {}
             exporter = OTLPSpanExporter(endpoint=endpoint, headers=headers, timeout=2)
             provider = TracerProvider(
-                resource=Resource.create({"service.name": "disputeflow-agent"}),
+                resource=Resource.create({"service.name": "arbitraflow"}),
                 shutdown_on_exit=False,
             )
             provider.add_span_processor(SimpleSpanProcessor(exporter))
@@ -145,7 +145,7 @@ def export(settings, spans):
     if not endpoint or not spans:
         return
     try:
-        tracer = _provider(endpoint, auth_header).get_tracer("disputeflow")
+        tracer = _provider(endpoint, auth_header).get_tracer("arbitraflow")
         parent = Context()
         for item in spans:
             if item.name not in NAMES:

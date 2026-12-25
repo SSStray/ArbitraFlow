@@ -68,7 +68,7 @@ def test_reward(frozen, patch, code):
 
 def test_gateway_retry_and_telemetry(settings, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", secrets.token_urlsafe())
-    monkeypatch.delenv("DISPUTEFLOW_LLM_API_KEY", raising=False)
+    monkeypatch.delenv("ARBITRAFLOW_LLM_API_KEY", raising=False)
     monkeypatch.setattr("time.sleep", lambda _: None)
     calls = []
 

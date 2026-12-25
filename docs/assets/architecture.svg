@@ -215,7 +215,7 @@
   <text x="1292" y="474" class="mod-title">RabbitMQ 事务出箱</text>
   <rect x="1444" y="456" width="114" height="22" rx="5" fill="#edf2f9"/>
   <text x="1501" y="471" class="mono" text-anchor="middle">:5672 / :15672</text>
-  <text x="1292" y="498" class="body">持久化确认投递至 disputeflow.events</text>
+  <text x="1292" y="498" class="body">持久化确认投递至 arbitraflow.events</text>
   <text x="1292" y="518" class="small">消费按消息 ID 去重；拒收经 dlx 进 dlq</text>
 
   <line x1="1290" y1="538" x2="1730" y2="538" class="hairline"/>
@@ -312,7 +312,7 @@
   <rect x="1576" y="776" width="60" height="22" rx="5" fill="#edf2f9"/>
   <text x="1606" y="791" class="mono" text-anchor="middle">:4000</text>
   <text x="1292" y="820" class="body">fast / strong 双档路由 + JSON 数组 Fallback</text>
-  <text x="1292" y="842" class="small">默认 DISPUTEFLOW_OFFLINE=true 确定性离线运行</text>
+  <text x="1292" y="842" class="small">默认 ARBITRAFLOW_OFFLINE=true 确定性离线运行</text>
   <text x="1292" y="864" class="small">可选开启 VLM 图像核验与独立 Embedding 服务</text>
 
   <line x1="1290" y1="892" x2="1730" y2="892" class="hairline"/>

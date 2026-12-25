@@ -63,8 +63,8 @@ def test_host_ports_and_browser_endpoints():
         assert env["LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT"] == "http://minio:9000"
         assert env["NEXTAUTH_URL"] == "http://localhost:${LANGFUSE_PORT:-3000}"
     assert example["LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT"] == "http://localhost:9000"
-    proxy = next(line for line in readme.splitlines() if "| LiteLLM proxy |" in line)
-    assert "DISPUTEFLOW_OFFLINE=false" in proxy
+    proxy = next(line for line in readme.splitlines() if "| **LiteLLM Proxy** |" in line)
+    assert "ARBITRAFLOW_OFFLINE=false" in proxy
 
 
 def test_frontend_healthcheck_and_publication_exclusions():

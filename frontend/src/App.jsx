@@ -132,7 +132,7 @@ function Sidebar({ cases, active, select, seed, busy, open, close }) {
         <span className="logo">
           <Layers size={24} strokeWidth={2.4} />
         </span>{" "}
-        DisputeFlow
+        ArbitraFlow
         <button className="icon mobile" onClick={close}>
           <X />
         </button>

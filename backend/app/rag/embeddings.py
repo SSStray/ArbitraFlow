@@ -45,7 +45,7 @@ class EmbeddingClient:
                 httpx.URL(s.llm_base_url)
             ):
                 raise ValueError(
-                    "DISPUTEFLOW_EMBEDDING_API_KEY is required when embedding_base_url "
+                    "ARBITRAFLOW_EMBEDDING_API_KEY is required when embedding_base_url "
                     "uses a different origin than llm_base_url"
                 )
             key = s.llm_api_key

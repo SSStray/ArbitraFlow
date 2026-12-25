@@ -1,6 +1,6 @@
 # ArbitraFlow Architecture & Invariants
 
-This guide documents the internal trust boundaries, canonical hashing chain, routing mathematics, and transactional invariants of **ArbitraFlow** (`disputeflow-agent`).
+This guide documents the internal trust boundaries, canonical hashing chain, routing mathematics, and transactional invariants of **ArbitraFlow**.
 
 ---
 
@@ -58,7 +58,7 @@ After `DraftV1` passes validation, `route` extracts an 8-dimensional context vec
 During cold start (`count == 0`), a transparent rule routes high-risk or uncertain cases to `CRITIC`. Once reviewed cases accumulate, LinUCB selects `argmax_a (theta_a^T x + alpha * sqrt(x^T A_a^-1 x))` over `{"DIRECT", "CRITIC"}` using online reward:
 
 ```text
-utility = quality - DISPUTEFLOW_LAMBDA_COST * cost
+utility = quality - ARBITRAFLOW_LAMBDA_COST * cost
 ```
 
 where `quality` uses unchanged human approval as a proxy and `CRITIC` incurs a unit cost (`1.0`).
@@ -101,4 +101,4 @@ sequenceDiagram
 - **Single Mutation Authority**: Only the deterministic workflow service mutates `CaseState`; LLM nodes never mutate database state directly.
 - **Optimistic Fencing (`mutate`)**: Every state transition asserts `case.fencing_token == expected`, checks `TRANSITIONS[case.state]`, and increments `fencing_token` inside the same database transaction.
 - **Idempotency & Conflict Safety**: `POST /turns`, `/review`, `/execute`, and `/compensate` require `Idempotency-Key`. Replaying an identical request returns the recorded response; mismatched payloads or stale tokens fail with HTTP `409`.
-- **Transactional Outbox & SSE Consistency**: RabbitMQ publishes occur via the outbox relay (`disputeflow.events` with `disputeflow.dlx` / `disputeflow.dlq`). Redis carries renewable case locks and wake-up event IDs, while SSE streams always read authoritative SQL rows with audience filtering and `Last-Event-ID`.
+- **Transactional Outbox & SSE Consistency**: RabbitMQ publishes occur via the outbox relay (`arbitraflow.events` with `arbitraflow.dlx` / `arbitraflow.dlq`). Redis carries renewable case locks and wake-up event IDs, while SSE streams always read authoritative SQL rows with audience filtering and `Last-Event-ID`.

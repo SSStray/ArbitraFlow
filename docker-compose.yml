@@ -1,4 +1,4 @@
-name: disputeflow
+name: arbitraflow
 
 x-probe: &probe
   interval: 5s
@@ -15,7 +15,7 @@ x-langfuse: &langfuse
     buckets: {condition: service_completed_successfully}
     clickhouse: {condition: service_healthy}
   environment: &langfuse-env
-    DATABASE_URL: postgresql://disputeflow:${POSTGRES_PASSWORD:-disputeflow_dev}@postgres:5432/disputeflow?schema=langfuse
+    DATABASE_URL: postgresql://arbitraflow:${POSTGRES_PASSWORD:-arbitraflow_dev}@postgres:5432/arbitraflow?schema=langfuse
     NEXTAUTH_URL: http://localhost:${LANGFUSE_PORT:-3000}
     SALT: ${LANGFUSE_SALT:-local-development-salt}
     ENCRYPTION_KEY: "${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}"
@@ -23,7 +23,7 @@ x-langfuse: &langfuse
     CLICKHOUSE_URL: http://clickhouse:8123
     CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
     CLICKHOUSE_USER: langfuse
-    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-disputeflow_dev}
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-arbitraflow_dev}
     CLICKHOUSE_CLUSTER_ENABLED: "false"
     REDIS_HOST: redis
     REDIS_PORT: "6379"
@@ -47,16 +47,16 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: disputeflow
-      POSTGRES_USER: disputeflow
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-disputeflow_dev}
+      POSTGRES_DB: arbitraflow
+      POSTGRES_USER: arbitraflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arbitraflow_dev}
     ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./scripts/init_pgvector.sql:/docker-entrypoint-initdb.d/10-pgvector.sql:ro
     healthcheck:
       <<: *probe
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "disputeflow", "-d", "disputeflow"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "arbitraflow", "-d", "arbitraflow"]
 
   redis:
     image: redis:7-alpine
@@ -79,8 +79,8 @@ services:
     image: rabbitmq:3-management-alpine
     hostname: rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-disputeflow}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-disputeflow_dev}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-arbitraflow}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-arbitraflow_dev}
     ports:
       - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
       - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
@@ -128,43 +128,43 @@ services:
       buckets: {condition: service_completed_successfully}
     ports: ["127.0.0.1:${BACKEND_PORT:-8020}:8020"]
     environment:
-      DISPUTEFLOW_DATABASE_URL: postgresql+psycopg://disputeflow:${POSTGRES_PASSWORD:-disputeflow_dev}@postgres:5432/disputeflow
-      DISPUTEFLOW_CHECKPOINT_URL: postgresql+psycopg://disputeflow:${POSTGRES_PASSWORD:-disputeflow_dev}@postgres:5432/disputeflow
-      DISPUTEFLOW_REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
-      DISPUTEFLOW_RABBITMQ_URL: amqp://${RABBITMQ_USER:-disputeflow}:${RABBITMQ_PASSWORD:-disputeflow_dev}@rabbitmq:5672/%2F
-      DISPUTEFLOW_STORE: s3
-      DISPUTEFLOW_S3_ENDPOINT: http://minio:9000
-      DISPUTEFLOW_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      DISPUTEFLOW_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-      DISPUTEFLOW_S3_REGION: us-east-1
-      DISPUTEFLOW_VECTOR_STORE: ${DISPUTEFLOW_VECTOR_STORE:-pgvector}
-      DISPUTEFLOW_VECTOR_ALLOW_FALLBACK: ${DISPUTEFLOW_VECTOR_ALLOW_FALLBACK:-false}
-      DISPUTEFLOW_MILVUS_URI: ${DISPUTEFLOW_MILVUS_URI:-http://milvus:19530}
-      DISPUTEFLOW_MILVUS_TOKEN: ${DISPUTEFLOW_MILVUS_TOKEN:-}
-      DISPUTEFLOW_MILVUS_COLLECTION: ${DISPUTEFLOW_MILVUS_COLLECTION:-disputeflow_policies}
-      DISPUTEFLOW_EMBEDDING_PROVIDER: ${DISPUTEFLOW_EMBEDDING_PROVIDER:-local}
-      DISPUTEFLOW_EMBEDDING_MODEL: ${DISPUTEFLOW_EMBEDDING_MODEL:-text-embedding-3-small}
-      DISPUTEFLOW_EMBEDDING_DIMENSIONS: ${DISPUTEFLOW_EMBEDDING_DIMENSIONS:-1536}
-      DISPUTEFLOW_EMBEDDING_API_KEY: ${DISPUTEFLOW_EMBEDDING_API_KEY:-}
-      DISPUTEFLOW_EMBEDDING_BASE_URL: ${DISPUTEFLOW_EMBEDDING_BASE_URL:-}
-      DISPUTEFLOW_RERANK_PROVIDER: ${DISPUTEFLOW_RERANK_PROVIDER:-rrf}
-      DISPUTEFLOW_RERANK_URL: ${DISPUTEFLOW_RERANK_URL:-}
-      DISPUTEFLOW_RERANK_API_KEY: ${DISPUTEFLOW_RERANK_API_KEY:-}
-      DISPUTEFLOW_RERANK_MODEL: ${DISPUTEFLOW_RERANK_MODEL:-rerank-v3.5}
-      DISPUTEFLOW_ADMIN_TOKEN: ${DISPUTEFLOW_ADMIN_TOKEN:-}
-      DISPUTEFLOW_OFFLINE: ${DISPUTEFLOW_OFFLINE:-true}
-      DISPUTEFLOW_LLM_PROVIDER_MODE: ${DISPUTEFLOW_LLM_PROVIDER_MODE:-litellm}
-      DISPUTEFLOW_LLM_API_KEY: ${DISPUTEFLOW_LLM_API_KEY:-}
-      DISPUTEFLOW_LLM_BASE_URL: ${DISPUTEFLOW_LLM_BASE_URL:-https://api.openai.com/v1}
-      DISPUTEFLOW_LLM_MODEL: ${DISPUTEFLOW_LLM_MODEL:-gpt-4o-mini}
-      DISPUTEFLOW_LLM_STRONG_MODEL: ${DISPUTEFLOW_LLM_STRONG_MODEL:-}
-      DISPUTEFLOW_LLM_FALLBACK_MODELS: "${DISPUTEFLOW_LLM_FALLBACK_MODELS:-[]}"
-      DISPUTEFLOW_VLM_ENABLED: ${DISPUTEFLOW_VLM_ENABLED:-false}
-      DISPUTEFLOW_VLM_MODEL: ${DISPUTEFLOW_VLM_MODEL:-}
-      DISPUTEFLOW_OTLP_ENDPOINT: ${DISPUTEFLOW_OTLP_ENDPOINT:-}
-      DISPUTEFLOW_LANGFUSE_URL: ${DISPUTEFLOW_LANGFUSE_URL:-http://langfuse:3000}
-      DISPUTEFLOW_LANGFUSE_PUBLIC_KEY: ${DISPUTEFLOW_LANGFUSE_PUBLIC_KEY:-}
-      DISPUTEFLOW_LANGFUSE_SECRET_KEY: ${DISPUTEFLOW_LANGFUSE_SECRET_KEY:-}
+      ARBITRAFLOW_DATABASE_URL: postgresql+psycopg://arbitraflow:${POSTGRES_PASSWORD:-arbitraflow_dev}@postgres:5432/arbitraflow
+      ARBITRAFLOW_CHECKPOINT_URL: postgresql+psycopg://arbitraflow:${POSTGRES_PASSWORD:-arbitraflow_dev}@postgres:5432/arbitraflow
+      ARBITRAFLOW_REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      ARBITRAFLOW_RABBITMQ_URL: amqp://${RABBITMQ_USER:-arbitraflow}:${RABBITMQ_PASSWORD:-arbitraflow_dev}@rabbitmq:5672/%2F
+      ARBITRAFLOW_STORE: s3
+      ARBITRAFLOW_S3_ENDPOINT: http://minio:9000
+      ARBITRAFLOW_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      ARBITRAFLOW_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      ARBITRAFLOW_S3_REGION: us-east-1
+      ARBITRAFLOW_VECTOR_STORE: ${ARBITRAFLOW_VECTOR_STORE:-pgvector}
+      ARBITRAFLOW_VECTOR_ALLOW_FALLBACK: ${ARBITRAFLOW_VECTOR_ALLOW_FALLBACK:-false}
+      ARBITRAFLOW_MILVUS_URI: ${ARBITRAFLOW_MILVUS_URI:-http://milvus:19530}
+      ARBITRAFLOW_MILVUS_TOKEN: ${ARBITRAFLOW_MILVUS_TOKEN:-}
+      ARBITRAFLOW_MILVUS_COLLECTION: ${ARBITRAFLOW_MILVUS_COLLECTION:-arbitraflow_policies}
+      ARBITRAFLOW_EMBEDDING_PROVIDER: ${ARBITRAFLOW_EMBEDDING_PROVIDER:-local}
+      ARBITRAFLOW_EMBEDDING_MODEL: ${ARBITRAFLOW_EMBEDDING_MODEL:-text-embedding-3-small}
+      ARBITRAFLOW_EMBEDDING_DIMENSIONS: ${ARBITRAFLOW_EMBEDDING_DIMENSIONS:-1536}
+      ARBITRAFLOW_EMBEDDING_API_KEY: ${ARBITRAFLOW_EMBEDDING_API_KEY:-}
+      ARBITRAFLOW_EMBEDDING_BASE_URL: ${ARBITRAFLOW_EMBEDDING_BASE_URL:-}
+      ARBITRAFLOW_RERANK_PROVIDER: ${ARBITRAFLOW_RERANK_PROVIDER:-rrf}
+      ARBITRAFLOW_RERANK_URL: ${ARBITRAFLOW_RERANK_URL:-}
+      ARBITRAFLOW_RERANK_API_KEY: ${ARBITRAFLOW_RERANK_API_KEY:-}
+      ARBITRAFLOW_RERANK_MODEL: ${ARBITRAFLOW_RERANK_MODEL:-rerank-v3.5}
+      ARBITRAFLOW_ADMIN_TOKEN: ${ARBITRAFLOW_ADMIN_TOKEN:-}
+      ARBITRAFLOW_OFFLINE: ${ARBITRAFLOW_OFFLINE:-true}
+      ARBITRAFLOW_LLM_PROVIDER_MODE: ${ARBITRAFLOW_LLM_PROVIDER_MODE:-litellm}
+      ARBITRAFLOW_LLM_API_KEY: ${ARBITRAFLOW_LLM_API_KEY:-}
+      ARBITRAFLOW_LLM_BASE_URL: ${ARBITRAFLOW_LLM_BASE_URL:-https://api.openai.com/v1}
+      ARBITRAFLOW_LLM_MODEL: ${ARBITRAFLOW_LLM_MODEL:-gpt-4o-mini}
+      ARBITRAFLOW_LLM_STRONG_MODEL: ${ARBITRAFLOW_LLM_STRONG_MODEL:-}
+      ARBITRAFLOW_LLM_FALLBACK_MODELS: "${ARBITRAFLOW_LLM_FALLBACK_MODELS:-[]}"
+      ARBITRAFLOW_VLM_ENABLED: ${ARBITRAFLOW_VLM_ENABLED:-false}
+      ARBITRAFLOW_VLM_MODEL: ${ARBITRAFLOW_VLM_MODEL:-}
+      ARBITRAFLOW_OTLP_ENDPOINT: ${ARBITRAFLOW_OTLP_ENDPOINT:-}
+      ARBITRAFLOW_LANGFUSE_URL: ${ARBITRAFLOW_LANGFUSE_URL:-http://langfuse:3000}
+      ARBITRAFLOW_LANGFUSE_PUBLIC_KEY: ${ARBITRAFLOW_LANGFUSE_PUBLIC_KEY:-}
+      ARBITRAFLOW_LANGFUSE_SECRET_KEY: ${ARBITRAFLOW_LANGFUSE_SECRET_KEY:-}
 
   frontend:
     build: ./frontend
@@ -206,7 +206,7 @@ services:
     image: clickhouse/clickhouse-server:25.8
     environment:
       CLICKHOUSE_USER: langfuse
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-disputeflow_dev}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-arbitraflow_dev}
     volumes: ["analytics:/var/lib/clickhouse"]
     healthcheck:
       <<: *probe
@@ -232,7 +232,7 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_API_BASE: ${OPENAI_API_BASE:-https://api.openai.com/v1}
-    command: ["--model", "${DISPUTEFLOW_LLM_MODEL:-gpt-4o-mini}", "--port", "4000"]
+    command: ["--model", "${ARBITRAFLOW_LLM_MODEL:-gpt-4o-mini}", "--port", "4000"]
 
 volumes:
   pgdata:
