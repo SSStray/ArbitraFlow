@@ -14,8 +14,9 @@ import {
   AlertTriangle,
   Gauge,
   Scale,
+  RotateCcw,
 } from "lucide-react";
-import { STATE_META } from "../lib/constants";
+import { STATE_META, caseNumber, formatDateTime } from "../lib/constants";
 import { MetricTile } from "../components/UiPrimitives";
 
 const COMPONENT_META = {
@@ -28,14 +29,22 @@ const COMPONENT_META = {
   llm_mode: { label: "模型网关路由模式", icon: Cpu, role: "LiteLLM 多模型回退 / 离线确定性模式" },
 };
 
-function isComponentHealthy(key, value) {
+function isComponentHealthy(value) {
   if (!value) return false;
   const v = String(value).toLowerCase();
-  if (v.includes("unavail") || v.includes("error") || v.includes("fail")) return false;
-  return true;
+  return !(v.includes("unavail") || v.includes("error") || v.includes("fail"));
 }
 
-export function ObservabilityPage({ cases, bandit, health, busy, onRefresh }) {
+export function ObservabilityPage({
+  cases,
+  bandit,
+  health,
+  outbox,
+  busy,
+  onRefresh,
+  onReplayOutbox,
+  onSelectCase,
+}) {
   const obs = bandit?.observations ?? 0;
   const criticCount = bandit?.critic_count ?? 0;
   const criticPct = obs > 0 ? `${((criticCount / obs) * 100).toFixed(1)}%` : "0.0%";
@@ -48,16 +57,17 @@ export function ObservabilityPage({ cases, bandit, health, busy, onRefresh }) {
   }
 
   const components = health?.components || {};
+  const counts = outbox?.counts || { PENDING: 0, PUBLISHED: 0, FAILED: 0 };
 
   return (
     <div className="page-scroll">
       <div className="page-container">
         <div className="page-header">
           <div>
-            <div className="page-eyebrow">Policy Routing Telemetry & Infrastructure Health</div>
-            <h1>Bandit 路由观测与生产栈健康矩阵</h1>
+            <div className="page-eyebrow">Policy Routing Telemetry · Outbox Ledger · Health</div>
+            <h1>Bandit 路由观测、Outbox 台账与健康矩阵</h1>
             <p>
-              实时监控 LinUCB 条件 Critic 路由的探索/利用效果，以及 PostgreSQL、pgvector、MinIO、Redis、RabbitMQ 与 FastMCP 运行状态。
+              实时监控 LinUCB 条件 Critic 路由效果、RabbitMQ 事务 Outbox 投递与失败重放，以及 7 大基础设施组件运行状态。
             </p>
           </div>
           <button
@@ -99,6 +109,100 @@ export function ObservabilityPage({ cases, bandit, health, busy, onRefresh }) {
           />
         </section>
 
+        {/* Outbox Transactional Ledger & Replay */}
+        <section className="card">
+          <div className="card-pad" style={{ paddingBottom: 14 }}>
+            <div className="card-head" style={{ marginBottom: 10 }}>
+              <h3 className="card-title">
+                <Server />
+                RabbitMQ 事务 Outbox 投递台账（<code>GET /api/ops/outbox</code>）
+              </h3>
+              <div className="actions-row">
+                <span className="pill emerald">已投递 {counts.PUBLISHED}</span>
+                <span className={`pill ${counts.PENDING > 0 ? "amber" : ""}`}>
+                  待投递 {counts.PENDING}
+                </span>
+                <span className={`pill ${counts.FAILED > 0 ? "crimson" : ""}`}>
+                  失败待重放 {counts.FAILED}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={busy}
+                  onClick={onReplayOutbox}
+                >
+                  <RotateCcw size={13} />
+                  立即触发 Outbox 重放
+                </button>
+              </div>
+            </div>
+            <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
+              所有状态流转与结算事件均先与业务表同事务写入 <code>outbox_events</code>，再由中继器配合 <code>FOR UPDATE SKIP LOCKED</code> 投递至 RabbitMQ（Broker 状态：<code>{outbox?.broker_status || "—"}</code>）。
+            </div>
+          </div>
+
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 70 }}>ID</th>
+                  <th style={{ width: 130 }}>案件号</th>
+                  <th>路由键（Routing Key）</th>
+                  <th style={{ width: 110 }}>投递状态</th>
+                  <th style={{ width: 80 }}>尝试次数</th>
+                  <th style={{ width: 140 }}>创建时间</th>
+                  <th style={{ width: 140 }}>确认投递时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(outbox?.recent || []).length === 0 ? (
+                  <tr>
+                    <td colSpan={7} style={{ color: "var(--muted)", textAlign: "center", padding: 20 }}>
+                      暂无 Outbox 事件记录
+                    </td>
+                  </tr>
+                ) : (
+                  outbox.recent.map((ev) => (
+                    <tr
+                      key={ev.id}
+                      className="clickable"
+                      onClick={() => onSelectCase?.(ev.case_id)}
+                    >
+                      <td className="mono">#{ev.id}</td>
+                      <td>
+                        <code>{caseNumber(ev.case_id)}</code>
+                      </td>
+                      <td>
+                        <code style={{ fontWeight: 550 }}>{ev.routing_key}</code>
+                      </td>
+                      <td>
+                        <span
+                          className={`pill ${
+                            ev.status === "PUBLISHED"
+                              ? "emerald"
+                              : ev.status === "FAILED"
+                                ? "crimson"
+                                : "amber"
+                          }`}
+                        >
+                          {ev.status}
+                        </span>
+                      </td>
+                      <td className="mono">{ev.attempts}</td>
+                      <td className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>
+                        {formatDateTime(ev.created_at)}
+                      </td>
+                      <td className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>
+                        {formatDateTime(ev.published_at)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         {/* Infrastructure Health Matrix */}
         <section className="card card-pad">
           <div className="card-head">
@@ -115,7 +219,7 @@ export function ObservabilityPage({ cases, bandit, health, busy, onRefresh }) {
             {Object.entries(COMPONENT_META).map(([key, meta]) => {
               const Icon = meta.icon;
               const rawVal = components[key];
-              const ok = isComponentHealthy(key, rawVal);
+              const ok = isComponentHealthy(rawVal);
               return (
                 <div key={key} className="health-card">
                   <div className="actions-row" style={{ justifyContent: "space-between" }}>
@@ -160,7 +264,15 @@ export function ObservabilityPage({ cases, bandit, health, busy, onRefresh }) {
               const count = stateCounts[stateKey] || 0;
               const pct = cases.length > 0 ? Math.round((count / cases.length) * 100) : 0;
               return (
-                <div key={stateKey} style={{ display: "grid", gridTemplateColumns: "140px minmax(0, 1fr) 80px", gap: 12, alignItems: "center" }}>
+                <div
+                  key={stateKey}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "140px minmax(0, 1fr) 80px",
+                    gap: 12,
+                    alignItems: "center",
+                  }}
+                >
                   <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12.5 }}>
                     <span className={`state-dot ${meta.tone}`} />
                     <span>{meta.label}</span>

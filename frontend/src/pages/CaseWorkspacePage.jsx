@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Check,
   Eye,
@@ -9,15 +9,11 @@ import {
   LockKeyhole,
   ArrowLeft,
 } from "lucide-react";
-import {
-  STAGES,
-  STAGE_NAMES,
-  SCOPES,
-  caseNumber,
-} from "../lib/constants";
+import { STAGES, STAGE_NAMES, SCOPES, caseNumber } from "../lib/constants";
 import { StatusPill, EmptyState } from "../components/UiPrimitives";
 import { CaseInspectorRail } from "../components/CaseInspectorRail";
 import { TelemetryDrawer } from "../components/TelemetryDrawer";
+import { AgentDiagnosticsBar } from "../components/AgentDiagnosticsBar";
 import {
   RoomsView,
   EvidenceAndVerifyView,
@@ -55,7 +51,10 @@ export function CaseWorkspacePage({
   onExecute,
   onCompensate,
   onCancelCase,
+  onJumpToPolicy,
 }) {
+  const [highlightedEvidenceId, setHighlightedEvidenceId] = useState(null);
+
   if (!caseData) {
     return (
       <div className="page-scroll">
@@ -64,7 +63,11 @@ export function CaseWorkspacePage({
             title="未选择审理案件"
             description="请先从案件队列选择一条争议单，或新建真实案件进入三栏审理工作台。"
             action={
-              <button type="button" className="btn btn-primary" onClick={onBackToQueue}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onBackToQueue}
+              >
                 <ArrowLeft size={14} />
                 返回案件队列
               </button>
@@ -73,6 +76,14 @@ export function CaseWorkspacePage({
         </div>
       </div>
     );
+  }
+
+  function handleJumpToEvidence(evidenceId) {
+    setHighlightedEvidenceId(evidenceId);
+    onChangeTab(1);
+    setTimeout(() => {
+      setHighlightedEvidenceId((curr) => (curr === evidenceId ? null : curr));
+    }, 3200);
   }
 
   const currentStep = STAGES.indexOf(caseData.state);
@@ -84,7 +95,9 @@ export function CaseWorkspacePage({
         <div className="case-header-top">
           <div className="case-title-group">
             <div className="case-title-line">
-              <code style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}>
+              <code
+                style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}
+              >
                 {caseNumber(caseData.id)}
               </code>
               <h1>{caseData.snapshot?.title}</h1>
@@ -93,7 +106,11 @@ export function CaseWorkspacePage({
             <p className="case-subtitle">{caseData.snapshot?.issue}</p>
           </div>
 
-          <div className="scope-switcher" role="group" aria-label="参与方可见域切换">
+          <div
+            className="scope-switcher"
+            role="group"
+            aria-label="参与方可见域切换"
+          >
             {SCOPES.map((item) => (
               <button
                 key={item.id}
@@ -111,7 +128,8 @@ export function CaseWorkspacePage({
 
         <div className="stage-bar" aria-label="6 阶段确定性状态机进度">
           {STAGE_NAMES.map((stageName, idx) => {
-            const done = currentStep >= 0 && (idx < currentStep || currentStep === 5);
+            const done =
+              currentStep >= 0 && (idx < currentStep || currentStep === 5);
             const current = idx === currentStep && currentStep !== 5;
             return (
               <div
@@ -127,6 +145,10 @@ export function CaseWorkspacePage({
           })}
         </div>
       </section>
+
+      {scope === "ADMIN_AUDIT" && (
+        <AgentDiagnosticsBar caseData={caseData} traces={traces} />
+      )}
 
       <nav className="workspace-tabs" aria-label="审理工作区标签">
         {WORKSPACE_TABS.map((t) => {
@@ -158,7 +180,8 @@ export function CaseWorkspacePage({
                 <LockKeyhole size={15} />
                 <span>
                   <strong>可见域隔离实时模拟（{scopeMeta.short}）：</strong>
-                  {scopeMeta.desc}（服务端当前仅返回 {(caseData.messages || []).length} 条消息与{" "}
+                  {scopeMeta.desc}（服务端当前仅返回{" "}
+                  {(caseData.messages || []).length} 条消息与{" "}
                   {(caseData.evidence || []).length} 份证据）
                 </span>
               </div>
@@ -192,10 +215,13 @@ export function CaseWorkspacePage({
               uploadRole={uploadRole}
               setUploadRole={setUploadRole}
               busy={busy}
+              highlightedEvidenceId={highlightedEvidenceId}
               onUploadFile={onUploadFile}
               onUploadText={onUploadText}
               onFreeze={onFreeze}
               onGoTab={onChangeTab}
+              onJumpToEvidence={handleJumpToEvidence}
+              onJumpToPolicy={onJumpToPolicy}
             />
           )}
 
@@ -207,6 +233,8 @@ export function CaseWorkspacePage({
               onFreeze={onFreeze}
               onAdjudicate={onAdjudicate}
               onGoTab={onChangeTab}
+              onJumpToEvidence={handleJumpToEvidence}
+              onJumpToPolicy={onJumpToPolicy}
             />
           )}
 

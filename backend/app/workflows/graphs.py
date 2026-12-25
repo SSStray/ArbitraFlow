@@ -39,14 +39,19 @@ def intake_graph(gateway):
     def receive(s):
         role = PartyRole(s["role"])
         profile = intake_profile(role)
-        messages = ContextLens.assemble(profile, role.scope, s["messages"])
+        window = ContextLens.build_scoped_memory(profile, role.scope, s["messages"])
+        tail = {"recent": window["recent"]}
+        if window["memory_summary"]:
+            tail["memory_summary"] = window["memory_summary"]
         traces = []
         result = gateway.call(
             "intake",
             s["order"],
-            {"recent": messages[-profile.budget.max_turns :]},
+            tail,
             traces,
         )
+        if traces:
+            traces[-1]["attributes"].update(window["stats"])
         reply = IntakeTurnOutput.model_validate(result).reply
         if unsafe_text(reply):
             reply = "请仅提供本方证据，案件将交人工审核。"

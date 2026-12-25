@@ -20,10 +20,15 @@ import {
   getCaseTraces,
   getBanditMetrics,
   getHealth,
+  getOutboxStatus,
+  replayOutbox,
   listPolicies,
   getAuthToken,
   setAuthToken,
   clearAuthToken,
+  isDemoMode,
+  setDemoMode,
+  resetDemoStore,
 } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import { CreateCaseModal } from "./components/CreateCaseModal";
@@ -42,11 +47,14 @@ export default function App() {
   const [scope, setScope] = useState("ADMIN_AUDIT");
   const [workspaceTab, setWorkspaceTab] = useState(0);
   const [uploadRole, setUploadRole] = useState("BUYER");
+  const [policyJumpFilter, setPolicyJumpFilter] = useState("");
 
   const [bandit, setBandit] = useState(null);
   const [health, setHealth] = useState(null);
+  const [outbox, setOutbox] = useState(null);
   const [policyCount, setPolicyCount] = useState(0);
 
+  const [demo, setDemo] = useState(() => isDemoMode());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [loginRequired, setLoginRequired] = useState(false);
@@ -67,21 +75,27 @@ export default function App() {
 
   const refreshTelemetry = useCallback(async () => {
     try {
-      const [h, b, p] = await Promise.all([
+      const [h, b, p, ob] = await Promise.all([
         getHealth().catch(() => null),
         getBanditMetrics().catch(() => null),
         listPolicies({ activeOnly: true }).catch(() => null),
+        getOutboxStatus().catch(() => null),
       ]);
       if (h) setHealth(h);
       if (b) setBandit(b);
       if (Array.isArray(p)) setPolicyCount(p.length);
+      if (ob) setOutbox(ob);
     } catch {
       // background telemetry refresh should stay silent
     }
   }, []);
 
   const loadCaseDetail = useCallback(
-    async (cid, nextScope = "ADMIN_AUDIT", { switchView = false, resetTab = false } = {}) => {
+    async (
+      cid,
+      nextScope = "ADMIN_AUDIT",
+      { switchView = false, resetTab = false } = {},
+    ) => {
       activeIdRef.current = cid;
       if (switchView) setView("workspace");
       if (resetTab) setWorkspaceTab(0);
@@ -99,7 +113,9 @@ export default function App() {
           setCases((prev) => {
             const exists = prev.some((row) => row.id === cid);
             if (!exists) return [detail, ...prev];
-            return prev.map((row) => (row.id === cid ? { ...row, ...detail } : row));
+            return prev.map((row) =>
+              row.id === cid ? { ...row, ...detail } : row,
+            );
           });
         }
       } catch (err) {
@@ -118,18 +134,25 @@ export default function App() {
       await refreshTelemetry();
       if (activeIdRef.current && rows?.some((r) => r.id === activeIdRef.current)) {
         await loadCaseDetail(activeIdRef.current, scope);
-      } else if (!activeIdRef.current && rows?.length) {
+      } else if (rows?.length) {
         activeIdRef.current = rows[0].id;
         const detail = await getCase(rows[0].id, "ADMIN_AUDIT");
         const spanRows = await getCaseTraces(rows[0].id).catch(() => []);
         setActiveCase(detail);
         setTraces(spanRows || []);
+      } else {
+        activeIdRef.current = null;
+        setActiveCase(null);
+        setTraces([]);
       }
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
         setLoginRequired(true);
       } else {
-        notify({ text: err.message, error: true });
+        notify({
+          text: `${err.message}（可点击右上角「体验示例（免后端）」离线演示）`,
+          error: true,
+        });
       }
     } finally {
       setBusy(false);
@@ -138,7 +161,22 @@ export default function App() {
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [demo]);
+
+  function handleToggleDemo() {
+    const next = !demo;
+    if (next) resetDemoStore();
+    setDemoMode(next);
+    activeIdRef.current = null;
+    setScope("ADMIN_AUDIT");
+    setView("cases");
+    setDemo(next);
+    notify({
+      text: next
+        ? "已切换至零后端离线体验示例模式（含 2 份预置争议案与完整隔离模拟）"
+        : "已切回实时后端 API 模式",
+    });
+  }
 
   async function handleSelectCase(cid) {
     setScope("ADMIN_AUDIT");
@@ -160,7 +198,10 @@ export default function App() {
       const created = await seedDemoCase();
       setCases((prev) => [created, ...prev]);
       setScope("ADMIN_AUDIT");
-      await loadCaseDetail(created.id, "ADMIN_AUDIT", { switchView: true, resetTab: true });
+      await loadCaseDetail(created.id, "ADMIN_AUDIT", {
+        switchView: true,
+        resetTab: true,
+      });
       await refreshTelemetry();
       notify({ text: "已生成含称重与运单冲突的演示案件，已进入审理台" });
     } catch (err) {
@@ -181,7 +222,10 @@ export default function App() {
         const created = await createCase(order, initiator);
         setCases((prev) => [created, ...prev]);
         setScope("ADMIN_AUDIT");
-        await loadCaseDetail(created.id, "ADMIN_AUDIT", { switchView: true, resetTab: true });
+        await loadCaseDetail(created.id, "ADMIN_AUDIT", {
+          switchView: true,
+          resetTab: true,
+        });
         notify({ text: "新案件已创建并进入 6 阶段确定性状态机" });
       }
       await refreshTelemetry();
@@ -189,6 +233,21 @@ export default function App() {
     } catch (err) {
       notify({ text: err.message, error: true });
       return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReplayOutbox() {
+    setBusy(true);
+    try {
+      const res = await replayOutbox();
+      await refreshTelemetry();
+      notify({
+        text: `Outbox 重放完成：本次投递 ${res?.replayed ?? 0} 条事件（Broker: ${res?.broker_status || "ok"}）`,
+      });
+    } catch (err) {
+      notify({ text: err.message, error: true });
     } finally {
       setBusy(false);
     }
@@ -204,7 +263,9 @@ export default function App() {
       if (nextTab !== null) setWorkspaceTab(nextTab);
       if (successMessage) {
         const text =
-          typeof successMessage === "function" ? successMessage(res) : successMessage;
+          typeof successMessage === "function"
+            ? successMessage(res)
+            : successMessage;
         notify({ text });
       }
       return true;
@@ -216,7 +277,7 @@ export default function App() {
     }
   }
 
-  if (loginRequired) {
+  if (loginRequired && !demo) {
     return (
       <div className="login-shell">
         <div className="card login-card">
@@ -233,7 +294,7 @@ export default function App() {
           </div>
 
           <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>
-            后端已开启管理员令牌鉴权，请输入管理员 Bearer Token 以进入平台审计工作台。
+            后端已开启管理员令牌鉴权，请输入管理员 Bearer Token 登录，或免登录直接进入离线体验示例。
           </p>
 
           <form
@@ -259,6 +320,9 @@ export default function App() {
               <LockKeyhole size={14} />
               {busy ? "验证中…" : "登录审理工作台"}
             </button>
+            <button type="button" className="btn" onClick={handleToggleDemo}>
+              直接进入离线体验示例（免登录）
+            </button>
           </form>
         </div>
         <Toast notice={notice} onDismiss={() => setNotice(null)} />
@@ -270,14 +334,19 @@ export default function App() {
     <>
       <AppShell
         view={view}
-        onNavigate={setView}
+        onNavigate={(nextView) => {
+          if (nextView !== "policies") setPolicyJumpFilter("");
+          setView(nextView);
+        }}
         cases={cases}
         activeCase={activeCase}
         onSelectCase={handleSelectCase}
         policyCount={policyCount}
         health={health}
         busy={busy}
-        hasToken={Boolean(getAuthToken())}
+        demoMode={demo}
+        onToggleDemo={handleToggleDemo}
+        hasToken={Boolean(getAuthToken()) && !demo}
         onLogout={() => {
           clearAuthToken();
           setLoginRequired(true);
@@ -367,7 +436,8 @@ export default function App() {
             onCompensate={(body, idemKey) =>
               runCaseAction(
                 (cid) => compensateSettlement(cid, body, idemKey),
-                (res) => `已完成逆向冲正补偿 Action #${res?.action_id ?? "—"}，案件已关闭`,
+                (res) =>
+                  `已完成逆向冲正补偿 Action #${res?.action_id ?? "—"}，案件已关闭`,
               )
             }
             onCancelCase={() => {
@@ -376,11 +446,17 @@ export default function App() {
               }
               runCaseAction((cid) => cancelCase(cid), "案件已取消（CANCELLED）");
             }}
+            onJumpToPolicy={(clauseId) => {
+              setPolicyJumpFilter(clauseId);
+              setView("policies");
+            }}
           />
         )}
 
         {view === "policies" && (
           <PoliciesPage
+            key={demo ? "demo-policies" : "live-policies"}
+            initialFilter={policyJumpFilter}
             onNotify={notify}
             onCountChange={setPolicyCount}
           />
@@ -388,6 +464,7 @@ export default function App() {
 
         {view === "mcp" && (
           <McpSandboxPage
+            key={demo ? "demo-mcp" : "live-mcp"}
             cases={cases}
             activeCaseId={activeCase?.id}
             onNotify={notify}
@@ -399,8 +476,11 @@ export default function App() {
             cases={cases}
             bandit={bandit}
             health={health}
+            outbox={outbox}
             busy={busy}
             onRefresh={loadAll}
+            onReplayOutbox={handleReplayOutbox}
+            onSelectCase={handleSelectCase}
           />
         )}
       </AppShell>

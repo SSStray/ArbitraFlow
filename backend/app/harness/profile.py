@@ -12,6 +12,8 @@ class ScopeViolationError(PermissionError):
 class LoopBudget:
     max_repairs: int = 1
     max_turns: int = 8
+    max_context_chars: int = 3200
+    max_memory_chars: int = 600
 
 
 @dataclass(frozen=True)

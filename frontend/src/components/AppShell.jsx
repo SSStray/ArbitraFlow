@@ -32,6 +32,8 @@ export function AppShell({
   policyCount,
   health,
   busy,
+  demoMode,
+  onToggleDemo,
   hasToken,
   onLogout,
   mobileOpen,
@@ -201,6 +203,19 @@ export function AppShell({
 
           <span className="spacer" />
 
+          <button
+            type="button"
+            className={`btn btn-sm ${demoMode ? "btn-warn" : ""}`}
+            onClick={onToggleDemo}
+            title={
+              demoMode
+                ? "当前处于零后端离线体验示例模式，点击切回真实后端 API"
+                : "无需配置 LLM Key 或后端服务，一键体验完整审理、隔离与冲正流程"
+            }
+          >
+            {demoMode ? "退出离线体验示例" : "体验示例（免后端）"}
+          </button>
+
           {busy ? (
             <span className="topbar-chip busy">
               <RefreshCw size={13} />
@@ -209,7 +224,7 @@ export function AppShell({
           ) : (
             <span className="topbar-chip live">
               <ShieldCheck size={13} />
-              可见域隔离已启用
+              {demoMode ? "离线演示模式" : "可见域隔离已启用"}
             </span>
           )}
         </header>

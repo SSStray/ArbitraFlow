@@ -244,10 +244,13 @@ export function EvidenceAndVerifyView({
   uploadRole,
   setUploadRole,
   busy,
+  highlightedEvidenceId,
   onUploadFile,
   onUploadText,
   onFreeze,
   onGoTab,
+  onJumpToEvidence,
+  onJumpToPolicy,
 }) {
   const [uploadMode, setUploadMode] = useState("file");
   const [assertion, setAssertion] = useState("shortage");
@@ -255,6 +258,14 @@ export function EvidenceAndVerifyView({
   const [statementText, setStatementText] = useState("");
   const [dragover, setDragover] = useState(false);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!highlightedEvidenceId) return;
+    const el = document.getElementById(`evidence-card-${highlightedEvidenceId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightedEvidenceId]);
 
   const openForUpload =
     STAGES.slice(0, 3).includes(caseData.state) &&
@@ -430,8 +441,14 @@ export function EvidenceAndVerifyView({
             {evidenceList.map((ev) => {
               const isBuyer = ev.audience_scope === "BUYER_PRIVATE";
               const flags = ev.item?.metadata_flags || [];
+              const isHighlighted =
+                highlightedEvidenceId && ev.item?.id === highlightedEvidenceId;
               return (
-                <article key={ev.id} className="evidence-card">
+                <article
+                  key={ev.id}
+                  id={`evidence-card-${ev.item?.id || ev.id}`}
+                  className={`evidence-card ${isHighlighted ? "highlighted" : ""}`}
+                >
                   <div className="actions-row" style={{ justifyContent: "space-between" }}>
                     <div className="actions-row" style={{ gap: 5 }}>
                       <span className={`pill ${isBuyer ? "buyer" : "merchant"}`}>
@@ -665,13 +682,15 @@ export function EvidenceAndVerifyView({
                         <div className="actions-row" style={{ gap: 4 }}>
                           {(row.evidence_refs || []).length > 0 ? (
                             row.evidence_refs.map((ref) => (
-                              <code
+                              <button
                                 key={ref}
-                                className="pill"
-                                style={{ fontSize: 10.5 }}
+                                type="button"
+                                className="citation-btn"
+                                title="点击定位对应证据原件卡片"
+                                onClick={() => onJumpToEvidence?.(ref)}
                               >
-                                {ref.slice(0, 8)}
-                              </code>
+                                ↗ {ref.slice(0, 8)}
+                              </button>
                             ))
                           ) : (
                             <span style={{ color: "var(--muted)", fontSize: 12 }}>
@@ -683,13 +702,15 @@ export function EvidenceAndVerifyView({
                       <td>
                         <div className="actions-row" style={{ gap: 4 }}>
                           {(row.policy_clause_refs || []).map((cid) => (
-                            <code
+                            <button
                               key={cid}
-                              className="pill info"
-                              style={{ fontSize: 10.5 }}
+                              type="button"
+                              className="citation-btn policy"
+                              title="点击前往条款库查看生效全文"
+                              onClick={() => onJumpToPolicy?.(cid)}
                             >
-                              {cid}
-                            </code>
+                              § {cid}
+                            </button>
                           ))}
                         </div>
                       </td>
@@ -712,6 +733,8 @@ export function AdjudicationView({
   onFreeze,
   onAdjudicate,
   onGoTab,
+  onJumpToEvidence,
+  onJumpToPolicy,
 }) {
   if (scope !== "ADMIN_AUDIT") {
     return (
@@ -879,15 +902,19 @@ export function AdjudicationView({
           </div>
 
           <div className="guardrail-strip">
-            {VERIFIER_GUARDRAILS.map((g) => (
-              <div
-                key={g.key}
-                className={`guardrail-item ${lastReward?.passed ? "" : "fail"}`}
-              >
-                {lastReward?.passed ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
-                <span>{g.label}</span>
-              </div>
-            ))}
+            {VERIFIER_GUARDRAILS.map((g) => {
+              const violations = lastReward?.violations || [];
+              const failed = (g.codes || []).some((code) => violations.includes(code));
+              return (
+                <div
+                  key={g.key}
+                  className={`guardrail-item ${failed ? "fail" : ""}`}
+                >
+                  {failed ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+                  <span>{g.label}</span>
+                </div>
+              );
+            })}
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -938,6 +965,8 @@ export function AdjudicationView({
                   ? "human"
                   : "";
               const p = node.payload || {};
+              const evRefs = p.evidence_refs || p.cited_evidence_ids || [];
+              const polRefs = p.policy_clause_refs || p.cited_policy_ids || [];
               return (
                 <article key={node.content_hash} className={`chain-node ${cls}`}>
                   <div className="actions-row" style={{ justifyContent: "space-between" }}>
@@ -979,17 +1008,29 @@ export function AdjudicationView({
                     </div>
                   )}
 
-                  {(p.cited_evidence_ids?.length > 0 || p.cited_policy_ids?.length > 0) && (
+                  {(evRefs.length > 0 || polRefs.length > 0) && (
                     <div className="actions-row" style={{ gap: 5 }}>
-                      {(p.cited_evidence_ids || []).map((eid) => (
-                        <code key={eid} className="pill" style={{ fontSize: 10.5 }}>
-                          证据 {eid.slice(0, 8)}
-                        </code>
+                      {evRefs.map((eid) => (
+                        <button
+                          key={eid}
+                          type="button"
+                          className="citation-btn"
+                          title="点击跳回证据卡片核验原件"
+                          onClick={() => onJumpToEvidence?.(eid)}
+                        >
+                          ↗ 证据 {eid.slice(0, 8)}
+                        </button>
                       ))}
-                      {(p.cited_policy_ids || []).map((pid) => (
-                        <code key={pid} className="pill info" style={{ fontSize: 10.5 }}>
-                          条款 {pid}
-                        </code>
+                      {polRefs.map((pid) => (
+                        <button
+                          key={pid}
+                          type="button"
+                          className="citation-btn policy"
+                          title="点击查看条款生效全文"
+                          onClick={() => onJumpToPolicy?.(pid)}
+                        >
+                          § 条款 {pid}
+                        </button>
                       ))}
                     </div>
                   )}

@@ -144,12 +144,16 @@ export const BANDIT_FEATURES = [
 ];
 
 export const VERIFIER_GUARDRAILS = [
-  { key: "schema", label: "结构契约校验" },
-  { key: "evidence", label: "授权证据引用" },
-  { key: "policy", label: "现行生效条款" },
-  { key: "ceiling", label: "实付退款上限" },
-  { key: "privacy", label: "隐私可见域隔离" },
-  { key: "permission", label: "执行权限边界" },
+  { key: "schema", label: "结构契约校验", codes: ["schema_invalid"] },
+  { key: "evidence", label: "授权证据引用", codes: ["unauthorized_evidence"] },
+  { key: "policy", label: "现行生效条款", codes: ["inactive_policy"] },
+  {
+    key: "ceiling",
+    label: "实付退款上限",
+    codes: ["refund_out_of_bounds", "inconsistent_remedy"],
+  },
+  { key: "privacy", label: "隐私可见域隔离", codes: ["private_leak"] },
+  { key: "permission", label: "执行权限边界", codes: ["authority_overreach"] },
 ];
 
 export const CASE_PRESETS = [

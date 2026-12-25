@@ -19,11 +19,18 @@ const SAMPLE_QUERIES = [
   "超时未答复 冻结材料",
 ];
 
-export function PoliciesPage({ onNotify, onCountChange }) {
+export function PoliciesPage({ initialFilter = "", onNotify, onCountChange }) {
   const [activeOnly, setActiveOnly] = useState(false);
   const [corpus, setCorpus] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [filterText, setFilterText] = useState("");
+  const [filterText, setFilterText] = useState(initialFilter);
+
+  useEffect(() => {
+    if (initialFilter) {
+      setFilterText(initialFilter);
+      setActiveOnly(false);
+    }
+  }, [initialFilter]);
 
   // RRF search state
   const [query, setQuery] = useState("电子产品缺配件 称重偏差");

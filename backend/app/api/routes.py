@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import Field, model_validator
 from sqlalchemy import select
 
-from app.db.models import BanditObservation, TraceSpan
+from app.db.models import BanditObservation, OutboxEvent, TraceSpan
 from app.harness.profile import intake_profile
 from app.rag.vector_store import PolicyClause
 from app.schemas.domain import AudienceScope as A
@@ -241,6 +241,42 @@ def metrics(svc: Admin):
             "approval_rate": sum(r.quality for r in observations)
             / max(1, len(observations)),
         }
+
+
+@router.get("/ops/outbox")
+def outbox_status(svc: Admin, limit: Annotated[int, Query(ge=1, le=100)] = 30):
+    with svc.sessions() as db:
+        all_rows = list(
+            db.scalars(select(OutboxEvent).order_by(OutboxEvent.id.desc()))
+        )
+        counts = {"PENDING": 0, "PUBLISHED": 0, "FAILED": 0}
+        for row in all_rows:
+            if row.status in counts:
+                counts[row.status] += 1
+        return {
+            "broker_status": svc.relay.status,
+            "total": len(all_rows),
+            "counts": counts,
+            "recent": [
+                fields(
+                    row,
+                    "id",
+                    "case_id",
+                    "routing_key",
+                    "status",
+                    "attempts",
+                    "created_at",
+                    "published_at",
+                )
+                for row in all_rows[:limit]
+            ],
+        }
+
+
+@router.post("/ops/outbox/replay")
+def outbox_replay(svc: Admin):
+    replayed = svc.relay.relay_once(batch=50)
+    return {"replayed": replayed, "broker_status": svc.relay.status}
 
 
 @router.get("/mcp/tools")
