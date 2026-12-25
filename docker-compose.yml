@@ -1,0 +1,244 @@
+name: disputeflow
+
+x-probe: &probe
+  interval: 5s
+  timeout: 4s
+  retries: 30
+  start_period: 10s
+
+x-langfuse: &langfuse
+  profiles: [langfuse]
+  restart: unless-stopped
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    buckets: {condition: service_completed_successfully}
+    clickhouse: {condition: service_healthy}
+  environment: &langfuse-env
+    DATABASE_URL: postgresql://disputeflow:${POSTGRES_PASSWORD:-disputeflow_dev}@postgres:5432/disputeflow?schema=langfuse
+    NEXTAUTH_URL: http://localhost:${LANGFUSE_PORT:-3000}
+    SALT: ${LANGFUSE_SALT:-local-development-salt}
+    ENCRYPTION_KEY: "${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}"
+    TELEMETRY_ENABLED: "false"
+    CLICKHOUSE_URL: http://clickhouse:8123
+    CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+    CLICKHOUSE_USER: langfuse
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-disputeflow_dev}
+    CLICKHOUSE_CLUSTER_ENABLED: "false"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_AUTH: "${REDIS_PASSWORD:-}"
+    LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+    LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+    LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+    LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+    LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+    LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+    LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+    LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+    LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT:-http://localhost:9000}
+    LANGFUSE_S3_MEDIA_UPLOAD_REGION: us-east-1
+    LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+    LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+    LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: disputeflow
+      POSTGRES_USER: disputeflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-disputeflow_dev}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init_pgvector.sql:/docker-entrypoint-initdb.d/10-pgvector.sql:ro
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "disputeflow", "-d", "disputeflow"]
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
+    command:
+      - sh
+      - -ec
+      - |
+        if [ -n "$$REDIS_PASSWORD" ]; then
+          exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+        fi
+        exec redis-server --appendonly yes
+    volumes: ["queues:/data"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD-SHELL", 'if [ -n "$$REDIS_PASSWORD" ]; then export REDISCLI_AUTH="$$REDIS_PASSWORD"; fi; redis-cli ping | grep -q PONG']
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-disputeflow}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-disputeflow_dev}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes: ["messages:/var/lib/rabbitmq"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      timeout: 10s
+
+  minio:
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
+    command: server /data --console-address :9001
+    environment: &minio-env
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes: ["objects:/data"]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  buckets:
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
+    depends_on:
+      minio: {condition: service_healthy}
+    environment: *minio-env
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing local/raw-evidence local/redacted-evidence local/langfuse local/milvus
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      buckets: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:${BACKEND_PORT:-8020}:8020"]
+    environment:
+      DISPUTEFLOW_DATABASE_URL: postgresql+psycopg://disputeflow:${POSTGRES_PASSWORD:-disputeflow_dev}@postgres:5432/disputeflow
+      DISPUTEFLOW_CHECKPOINT_URL: postgresql+psycopg://disputeflow:${POSTGRES_PASSWORD:-disputeflow_dev}@postgres:5432/disputeflow
+      DISPUTEFLOW_REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      DISPUTEFLOW_RABBITMQ_URL: amqp://${RABBITMQ_USER:-disputeflow}:${RABBITMQ_PASSWORD:-disputeflow_dev}@rabbitmq:5672/%2F
+      DISPUTEFLOW_STORE: s3
+      DISPUTEFLOW_S3_ENDPOINT: http://minio:9000
+      DISPUTEFLOW_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      DISPUTEFLOW_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      DISPUTEFLOW_S3_REGION: us-east-1
+      DISPUTEFLOW_VECTOR_STORE: ${DISPUTEFLOW_VECTOR_STORE:-pgvector}
+      DISPUTEFLOW_VECTOR_ALLOW_FALLBACK: ${DISPUTEFLOW_VECTOR_ALLOW_FALLBACK:-false}
+      DISPUTEFLOW_MILVUS_URI: ${DISPUTEFLOW_MILVUS_URI:-http://milvus:19530}
+      DISPUTEFLOW_MILVUS_TOKEN: ${DISPUTEFLOW_MILVUS_TOKEN:-}
+      DISPUTEFLOW_MILVUS_COLLECTION: ${DISPUTEFLOW_MILVUS_COLLECTION:-disputeflow_policies}
+      DISPUTEFLOW_EMBEDDING_PROVIDER: ${DISPUTEFLOW_EMBEDDING_PROVIDER:-local}
+      DISPUTEFLOW_EMBEDDING_MODEL: ${DISPUTEFLOW_EMBEDDING_MODEL:-text-embedding-3-small}
+      DISPUTEFLOW_EMBEDDING_DIMENSIONS: ${DISPUTEFLOW_EMBEDDING_DIMENSIONS:-1536}
+      DISPUTEFLOW_EMBEDDING_API_KEY: ${DISPUTEFLOW_EMBEDDING_API_KEY:-}
+      DISPUTEFLOW_EMBEDDING_BASE_URL: ${DISPUTEFLOW_EMBEDDING_BASE_URL:-}
+      DISPUTEFLOW_RERANK_PROVIDER: ${DISPUTEFLOW_RERANK_PROVIDER:-rrf}
+      DISPUTEFLOW_RERANK_URL: ${DISPUTEFLOW_RERANK_URL:-}
+      DISPUTEFLOW_RERANK_API_KEY: ${DISPUTEFLOW_RERANK_API_KEY:-}
+      DISPUTEFLOW_RERANK_MODEL: ${DISPUTEFLOW_RERANK_MODEL:-rerank-v3.5}
+      DISPUTEFLOW_ADMIN_TOKEN: ${DISPUTEFLOW_ADMIN_TOKEN:-}
+      DISPUTEFLOW_OFFLINE: ${DISPUTEFLOW_OFFLINE:-true}
+      DISPUTEFLOW_LLM_PROVIDER_MODE: ${DISPUTEFLOW_LLM_PROVIDER_MODE:-litellm}
+      DISPUTEFLOW_LLM_API_KEY: ${DISPUTEFLOW_LLM_API_KEY:-}
+      DISPUTEFLOW_LLM_BASE_URL: ${DISPUTEFLOW_LLM_BASE_URL:-https://api.openai.com/v1}
+      DISPUTEFLOW_LLM_MODEL: ${DISPUTEFLOW_LLM_MODEL:-gpt-4o-mini}
+      DISPUTEFLOW_LLM_STRONG_MODEL: ${DISPUTEFLOW_LLM_STRONG_MODEL:-}
+      DISPUTEFLOW_LLM_FALLBACK_MODELS: "${DISPUTEFLOW_LLM_FALLBACK_MODELS:-[]}"
+      DISPUTEFLOW_VLM_ENABLED: ${DISPUTEFLOW_VLM_ENABLED:-false}
+      DISPUTEFLOW_VLM_MODEL: ${DISPUTEFLOW_VLM_MODEL:-}
+      DISPUTEFLOW_OTLP_ENDPOINT: ${DISPUTEFLOW_OTLP_ENDPOINT:-}
+      DISPUTEFLOW_LANGFUSE_URL: ${DISPUTEFLOW_LANGFUSE_URL:-http://langfuse:3000}
+      DISPUTEFLOW_LANGFUSE_PUBLIC_KEY: ${DISPUTEFLOW_LANGFUSE_PUBLIC_KEY:-}
+      DISPUTEFLOW_LANGFUSE_SECRET_KEY: ${DISPUTEFLOW_LANGFUSE_SECRET_KEY:-}
+
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:${FRONTEND_PORT:-5173}:80"]
+    depends_on:
+      backend: {condition: service_healthy}
+
+  etcd:
+    profiles: [milvus]
+    image: quay.io/coreos/etcd:v3.5.16
+    command: etcd --advertise-client-urls=http://etcd:2379 --listen-client-urls=http://0.0.0.0:2379 --data-dir=/etcd
+    volumes: ["etcd:/etcd"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+
+  milvus:
+    profiles: [milvus]
+    image: milvusdb/milvus:v2.5.4
+    command: ["milvus", "run", "standalone"]
+    depends_on:
+      etcd: {condition: service_healthy}
+      buckets: {condition: service_completed_successfully}
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+      MINIO_REGION: us-east-1
+      MINIO_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_BUCKET_NAME: milvus
+    volumes: ["vectors:/var/lib/milvus"]
+    ports: ["127.0.0.1:${MILVUS_PORT:-19530}:19530"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9091/healthz"]
+
+  clickhouse:
+    profiles: [langfuse]
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-disputeflow_dev}
+    volumes: ["analytics:/var/lib/clickhouse"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8123/ping"]
+
+  langfuse-worker:
+    <<: *langfuse
+    image: langfuse/langfuse-worker:3
+
+  langfuse:
+    <<: *langfuse
+    image: langfuse/langfuse:3
+    ports: ["127.0.0.1:${LANGFUSE_PORT:-3000}:3000"]
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-local-development-only-change-before-sharing}
+
+  litellm:
+    profiles: [litellm]
+    image: ghcr.io/berriai/litellm:main-stable
+    ports: ["127.0.0.1:${LITELLM_PORT:-4000}:4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_BASE: ${OPENAI_API_BASE:-https://api.openai.com/v1}
+    command: ["--model", "${DISPUTEFLOW_LLM_MODEL:-gpt-4o-mini}", "--port", "4000"]
+
+volumes:
+  pgdata:
+  objects:
+  queues:
+  messages:
+  analytics:
+  etcd:
+  vectors:
