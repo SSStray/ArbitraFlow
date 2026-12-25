@@ -23,7 +23,6 @@ import {
   CloudUpload,
   FileText,
   ArrowRight,
-  Sparkles,
   RotateCcw,
   OctagonAlert,
   ReceiptText,
@@ -130,7 +129,7 @@ function Sidebar({ cases, active, select, seed, busy, open, close }) {
     <aside className={open ? "open" : ""}>
       <div className="brand">
         <span className="logo">
-          <Layers size={24} strokeWidth={2.4} />
+          <Scale size={17} strokeWidth={2} />
         </span>{" "}
         ArbitraFlow
         <button className="icon mobile" onClick={close}>
@@ -243,7 +242,7 @@ function Room({ role, c, act, attach, disabled }) {
           return (
             <div className={"message " + (bot ? "bot" : "")} key={m.id}>
               <div className="caption">
-                {bot && <Sparkles size={13} />} {bot ? "接待助手" : label}{" "}
+                {bot && <Scale size={12} />} {bot ? "接待助手" : label}{" "}
                 <time>{time(m.created_at)}</time>
               </div>
               <div className="bubble">{m.text}</div>
