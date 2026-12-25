@@ -1,0 +1,358 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1320" viewBox="0 0 1800 1320" role="img" aria-labelledby="af-title af-desc">
+  <title id="af-title">ArbitraFlow 系统架构图</title>
+  <desc id="af-desc">ArbitraFlow 采用双房间隐私隔离与确定性状态机架构：买卖双方与人工终审员通过 React 工作台与 Nginx 接入 FastAPI 服务，外部 MCP 客户端经 FastMCP 只读查询；FastAPI 负责 ContextLens 受众隔离、Fencing Token 乐观状态机、900 秒审批过期回滚以及人工审批后的幂等本地模拟结算与单次补偿；LangGraph 认知平面执行三路并行核验、RFC 8785 不可变卷宗封存、确定性校验、8 维特征 LinUCB 对抗复核路由，并在 interrupt 暂停交由人工终审；PostgreSQL/pgvector、MinIO 双桶、RabbitMQ 出箱与 Redis 支撑全链路可靠性，OpenTelemetry 脱敏监控横切全系统。</desc>
+  <defs>
+    <style>
+      text { font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans CJK HK', sans-serif; fill: #16273d; }
+      .h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.6px; }
+      .h1-tag { font-size: 18px; font-weight: 600; fill: #245baf; }
+      .sub { font-size: 16px; fill: #516276; }
+      .sec-title { font-size: 22px; font-weight: 700; fill: #16273d; }
+      .sec-meta { font-size: 14px; font-weight: 500; fill: #516276; }
+      .mod-title { font-size: 16px; font-weight: 700; fill: #16273d; }
+      .mod-accent { font-size: 16px; font-weight: 700; fill: #245baf; }
+      .mod-green { font-size: 16px; font-weight: 700; fill: #0f766e; }
+      .body { font-size: 14px; fill: #33465c; }
+      .small { font-size: 13px; fill: #516276; }
+      .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 12px; fill: #33465c; }
+      .arrow-lbl { font-size: 12.5px; font-weight: 600; fill: #33465c; }
+      .arrow-lbl-blue { font-size: 12.5px; font-weight: 600; fill: #245baf; }
+      .arrow-lbl-green { font-size: 12.5px; font-weight: 600; fill: #0f766e; }
+      .badge-txt { font-size: 12px; font-weight: 600; fill: #245baf; }
+      .badge-green { font-size: 12px; font-weight: 600; fill: #0f766e; }
+      .card { fill: #ffffff; stroke: #c6d2df; stroke-width: 1.5; }
+      .card-focal { fill: #eef4fc; stroke: #94b8e6; stroke-width: 1.5; }
+      .card-gate { fill: #f2fbf8; stroke: #7cc9b4; stroke-width: 1.5; }
+      .store-bar { fill: #edf2f9; }
+      .hairline { stroke: #dce4ee; stroke-width: 1.2; fill: none; }
+      .tree { stroke: #b8c7d9; stroke-width: 1.3; fill: none; }
+      .arr-solid { stroke: #33465c; stroke-width: 1.8; fill: none; }
+      .arr-blue { stroke: #245baf; stroke-width: 1.8; stroke-dasharray: 6 4; fill: none; }
+      .arr-green { stroke: #0f766e; stroke-width: 1.8; fill: none; }
+      .arr-dot { stroke: #8295ab; stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+    </style>
+
+    <marker id="m-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#33465c"/>
+    </marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#245baf"/>
+    </marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0f766e"/>
+    </marker>
+    <marker id="m-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8295ab"/>
+    </marker>
+
+    <symbol id="ic-users" viewBox="0 0 28 28">
+      <circle cx="11" cy="10" r="4" fill="#dce8f8" stroke="#245baf" stroke-width="1.8"/>
+      <path d="M4.5 22c0-3.4 2.9-5.8 6.5-5.8s6.5 2.4 6.5 5.8" fill="none" stroke="#245baf" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="19.5" cy="11" r="3" fill="none" stroke="#516276" stroke-width="1.6"/>
+      <path d="M18.5 16.5c2.6.4 4.8 2.2 4.8 5" fill="none" stroke="#516276" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-browser" viewBox="0 0 28 28">
+      <rect x="3" y="5" width="22" height="18" rx="3" fill="#dce8f8" stroke="#245baf" stroke-width="1.8"/>
+      <line x1="3" y1="10.5" x2="25" y2="10.5" stroke="#245baf" stroke-width="1.6"/>
+      <circle cx="7" cy="7.8" r="1" fill="#245baf"/>
+      <circle cx="10.5" cy="7.8" r="1" fill="#245baf"/>
+    </symbol>
+    <symbol id="ic-plug" viewBox="0 0 28 28">
+      <path d="M11 4v6M17 4v6M7.5 10h13v3.5a6.5 6.5 0 0 1-13 0V10zM14 20v4" fill="#dce8f8" stroke="#245baf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-scale" viewBox="0 0 28 28">
+      <path d="M14 4v19M8 23h12M6 9h16" stroke="#245baf" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M6 9l-3 7h6zM22 9l-3 7h6z" fill="#dce8f8" stroke="#245baf" stroke-width="1.5" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-lock" viewBox="0 0 28 28">
+      <rect x="6" y="12" width="16" height="11" rx="2.5" fill="#d9f4eb" stroke="#0f766e" stroke-width="1.8"/>
+      <path d="M9.5 12V9a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="#0f766e" stroke-width="1.8"/>
+      <circle cx="14" cy="17.5" r="1.4" fill="#0f766e"/>
+    </symbol>
+    <symbol id="ic-db" viewBox="0 0 28 28">
+      <ellipse cx="14" cy="7.5" rx="8.5" ry="3.2" fill="#dce8f8" stroke="#245baf" stroke-width="1.7"/>
+      <path d="M5.5 7.5v13c0 1.8 3.8 3.2 8.5 3.2s8.5-1.4 8.5-3.2v-13" fill="none" stroke="#245baf" stroke-width="1.7"/>
+      <path d="M5.5 14c0 1.8 3.8 3.2 8.5 3.2s8.5-1.4 8.5-3.2" fill="none" stroke="#245baf" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="ic-layers" viewBox="0 0 28 28">
+      <path d="M14 4.5l10 5-10 5-10-5z" fill="#dce8f8" stroke="#245baf" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M4 14.5l10 5 10-5M4 19.5l10 5 10-5" fill="none" stroke="#245baf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-spark" viewBox="0 0 28 28">
+      <path d="M14 4l2.4 7.6L24 14l-7.6 2.4L14 24l-2.4-7.6L4 14l7.6-2.4z" fill="#dce8f8" stroke="#245baf" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-pulse" viewBox="0 0 28 28">
+      <path d="M3 15h5l3-7 4 13 3-6h7" fill="none" stroke="#245baf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.75" y="0.75" width="1798.5" height="1318.5" rx="16" fill="#f6f8fb" stroke="#dce4ee" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="48" y="66" class="h1">ArbitraFlow</text>
+  <rect x="272" y="39" width="290" height="30" rx="6" fill="#e6effb"/>
+  <text x="417" y="59" class="h1-tag" text-anchor="middle">系统架构 · 双房间隔离与受控结算</text>
+  <text x="48" y="96" class="sub">买卖双方私有房间隔离举证 · 三路并行核验封卷（RFC 8785）· LinUCB 自适应对抗复核 · Fencing Token 幂等模拟结算</text>
+
+  <!-- Legend -->
+  <rect x="1268" y="34" width="484" height="72" rx="10" fill="#ffffff" stroke="#d5dfeb" stroke-width="1.2"/>
+  <line x1="1290" y1="58" x2="1332" y2="58" class="arr-solid" marker-end="url(#m-dark)"/>
+  <text x="1344" y="62" class="small">受控业务调用 / 状态调度</text>
+  <line x1="1518" y1="58" x2="1560" y2="58" class="arr-green" marker-end="url(#m-green)"/>
+  <text x="1572" y="62" class="small">审批后幂等执行 / 补偿</text>
+  <line x1="1290" y1="86" x2="1332" y2="86" class="arr-blue" marker-end="url(#m-blue)"/>
+  <text x="1344" y="90" class="small">结构化草案回传 / interrupt</text>
+  <line x1="1518" y1="86" x2="1560" y2="86" class="arr-dot" marker-end="url(#m-gray)"/>
+  <text x="1572" y="90" class="small">存储 / 向量 / 基础设施</text>
+
+  <!-- ================= ROW 1: ACTORS, WORKBENCH & MCP CLIENTS ================= -->
+  <!-- Card 1A: Parties & Operator -->
+  <rect x="48" y="130" width="530" height="108" rx="12" class="card"/>
+  <use href="#ic-users" x="68" y="148" width="28" height="28"/>
+  <text x="106" y="168" class="mod-title">买家 / 商家（双隔离房间）</text>
+  <text x="106" y="191" class="small">持独立 Case + Audience Token</text>
+  <text x="106" y="213" class="small">仅见本方对话与证据，互不可见</text>
+  <line x1="340" y1="148" x2="340" y2="220" class="hairline"/>
+  <text x="358" y="168" class="mod-title">平台人工终审员</text>
+  <text x="358" y="191" class="small">审阅冻结卷宗与裁决哈希链</text>
+  <text x="358" y="213" class="small">批准、改额、补证、驳回或升级</text>
+
+  <!-- Card 1B: React Workbench + Nginx -->
+  <rect x="630" y="130" width="558" height="108" rx="12" class="card"/>
+  <use href="#ic-browser" x="652" y="148" width="28" height="28"/>
+  <text x="690" y="168" class="sec-title" style="font-size:20px;">React 18 + Vite 工作台 · Nginx</text>
+  <rect x="1008" y="148" width="64" height="24" rx="5" fill="#edf2f9"/>
+  <text x="1040" y="164" class="mono" text-anchor="middle">:5173</text>
+  <text x="690" y="194" class="body">双隔离聊天室 · 证据冲突矩阵 · 冻结卷宗与裁决链</text>
+  <text x="690" y="216" class="small">人工终审与幂等执行面板 · 实时 SSE 与 OTel Trace 视图</text>
+
+  <!-- Card 1C: External MCP Clients -->
+  <rect x="1268" y="130" width="484" height="108" rx="12" class="card"/>
+  <use href="#ic-plug" x="1290" y="148" width="28" height="28"/>
+  <text x="1328" y="168" class="sec-title" style="font-size:20px;">外部 MCP 客户端</text>
+  <rect x="1508" y="148" width="160" height="24" rx="5" fill="#e6effb"/>
+  <text x="1588" y="164" class="badge-txt" text-anchor="middle">Claude Code / Cursor</text>
+  <text x="1328" y="194" class="body">支持 stdio 或 Streamable HTTP (/mcp) 接入</text>
+  <text x="1328" y="216" class="small">按 actor_role + bearer_token 执行严格受限只读检索</text>
+
+  <!-- Row 1 Arrows -->
+  <line x1="578" y1="184" x2="628" y2="184" class="arr-solid" marker-end="url(#m-dark)"/>
+  <!-- Workbench -> FastAPI -->
+  <line x1="820" y1="238" x2="820" y2="292" class="arr-solid" marker-end="url(#m-dark)"/>
+  <text x="832" y="272" class="arrow-lbl">REST &amp; Typed SSE (Last-Event-ID)</text>
+  <!-- MCP Client -> FastMCP in Row 2 -->
+  <path d="M 1510 238 L 1510 266 L 1060 266 L 1060 292" class="arr-solid" marker-end="url(#m-dark)"/>
+  <rect x="1194" y="253" width="220" height="22" rx="4" fill="#f6f8fb"/>
+  <text x="1304" y="268" class="arrow-lbl" text-anchor="middle">stdio / Streamable HTTP (/mcp)</text>
+
+  <!-- ================= ROW 2: FASTAPI DOMAIN CONTROL & SETTLEMENT GATE ================= -->
+  <!-- Card 2A: FastAPI Service & State Machine -->
+  <rect x="48" y="296" width="1140" height="346" rx="12" class="card"/>
+  <use href="#ic-scale" x="72" y="318" width="30" height="30"/>
+  <text x="112" y="338" class="sec-title">FastAPI 业务服务与确定性状态机</text>
+  <rect x="462" y="318" width="66" height="24" rx="5" fill="#edf2f9"/>
+  <text x="495" y="334" class="mono" text-anchor="middle">:8020</text>
+  <text x="542" y="336" class="sec-meta">Python 3.11 · 唯一状态推进权威 · 受众隔离与审批闸门</text>
+  <line x1="72" y1="358" x2="1164" y2="358" class="hairline"/>
+
+  <!-- Top 3 pillars -->
+  <text x="76" y="384" class="mod-title">ContextLens 受众隔离层</text>
+  <text x="76" y="406" class="body">校验 BUYER / MERCHANT / ADMIN 作用域</text>
+  <text x="76" y="426" class="body">白名单字段投影 · 越权角色直接拒绝</text>
+  <text x="76" y="446" class="small">原始像素 / EXIF / PDF 与私聊不入共享卷宗</text>
+
+  <line x1="430" y1="370" x2="430" y2="452" class="hairline"/>
+  <text x="454" y="384" class="mod-title">Fencing Token 确定性状态机</text>
+  <text x="454" y="406" class="body">仅确定性服务推进 CaseState（模型无权改态）</text>
+  <text x="454" y="426" class="body">写库校验 expected == fencing_token 并自增</text>
+  <text x="454" y="446" class="small">900s 审批过期自动回滚 VERIFIED · 48h 逾期扫描</text>
+
+  <line x1="818" y1="370" x2="818" y2="452" class="hairline"/>
+  <text x="842" y="384" class="mod-title">官方 FastMCP 只读服务</text>
+  <text x="842" y="406" class="mono">policy_search · order_lookup</text>
+  <text x="842" y="426" class="mono">logistics_timeline · case_summary</text>
+  <text x="842" y="446" class="small">evidence_metadata 严禁暴露存储地址与私聊</text>
+
+  <!-- Green Settlement & Compensation Gate Strip -->
+  <rect x="72" y="468" width="1092" height="92" rx="10" class="card-gate"/>
+  <use href="#ic-lock" x="90" y="480" width="26" height="26"/>
+  <text x="124" y="498" class="mod-green">人工终审与幂等结算闸门</text>
+  <rect x="330" y="481" width="248" height="22" rx="5" fill="#d9f4eb"/>
+  <text x="454" y="496" class="badge-green" text-anchor="middle">本地模拟回执执行 · 不动用真实资金</text>
+
+  <text x="92" y="528" class="mod-title" style="font-size:14px;">1. 人工终审 (POST /review)</text>
+  <text x="92" y="547" class="small">绑定 draft_hash + fencing_token + 幂等键</text>
+  <line x1="376" y1="532" x2="418" y2="532" class="arr-green" marker-end="url(#m-green)"/>
+
+  <text x="432" y="528" class="mod-title" style="font-size:14px;">2. 幂等模拟执行 (POST /execute)</text>
+  <text x="432" y="547" class="small">整分退款上限校验 · 重试返回同 action_id</text>
+  <line x1="744" y1="532" x2="786" y2="532" class="arr-green" marker-end="url(#m-green)"/>
+
+  <text x="800" y="528" class="mod-title" style="font-size:14px;">3. 单次安全补偿 (POST /compensate)</text>
+  <text x="800" y="547" class="small">凭 action_id + 当前 token 冲正一次</text>
+
+  <!-- Embedded Authoritative PostgreSQL Bar -->
+  <rect x="72" y="578" width="1092" height="46" rx="8" class="store-bar"/>
+  <use href="#ic-db" x="86" y="587" width="26" height="26"/>
+  <text x="122" y="606" class="mod-title" style="font-size:15px;">PostgreSQL 16 + pgvector（权威账本与检查点）</text>
+  <text x="460" y="606" class="mono">cases · turns · evidence · dossiers · drafts · reviews · outbox · checkpoints · policy_versions</text>
+
+  <!-- Card 2B: Object Store, Outbox & Locks -->
+  <rect x="1268" y="296" width="484" height="346" rx="12" class="card"/>
+  <use href="#ic-layers" x="1290" y="318" width="28" height="28"/>
+  <text x="1328" y="338" class="sec-title" style="font-size:20px;">双桶存储、出箱与协调</text>
+  <line x1="1290" y1="358" x2="1730" y2="358" class="hairline"/>
+
+  <text x="1292" y="384" class="mod-title">MinIO 对象存储</text>
+  <rect x="1426" y="366" width="106" height="22" rx="5" fill="#edf2f9"/>
+  <text x="1479" y="381" class="mono" text-anchor="middle">:9000 / :9001</text>
+  <text x="1292" y="408" class="body">Raw 原始桶与 Redacted 脱敏桶物理分离</text>
+  <text x="1292" y="428" class="small">SHA-256 内容寻址与读取完整性摘要校验</text>
+
+  <line x1="1290" y1="448" x2="1730" y2="448" class="hairline"/>
+
+  <text x="1292" y="474" class="mod-title">RabbitMQ 事务出箱</text>
+  <rect x="1444" y="456" width="114" height="22" rx="5" fill="#edf2f9"/>
+  <text x="1501" y="471" class="mono" text-anchor="middle">:5672 / :15672</text>
+  <text x="1292" y="498" class="body">持久化确认投递至 disputeflow.events</text>
+  <text x="1292" y="518" class="small">消费按消息 ID 去重；拒收经 dlx 进 dlq</text>
+
+  <line x1="1290" y1="538" x2="1730" y2="538" class="hairline"/>
+
+  <text x="1292" y="564" class="mod-title">Redis 7</text>
+  <rect x="1366" y="546" width="60" height="22" rx="5" fill="#edf2f9"/>
+  <text x="1396" y="561" class="mono" text-anchor="middle">:6379</text>
+  <text x="1292" y="588" class="body">可续期案件锁与提交后事件 ID 唤醒</text>
+  <text x="1292" y="608" class="small">SSE 始终按受众读 SQL，断线可按游标重放</text>
+
+  <!-- Row 2 Horizontal Arrows -->
+  <line x1="1188" y1="402" x2="1265" y2="402" class="arr-dot" marker-start="url(#m-gray)" marker-end="url(#m-gray)"/>
+  <text x="1228" y="392" class="small" text-anchor="middle">双桶存取</text>
+  <line x1="1188" y1="494" x2="1265" y2="494" class="arr-solid" marker-end="url(#m-dark)"/>
+  <text x="1228" y="484" class="arrow-lbl" text-anchor="middle">Outbox</text>
+  <line x1="1188" y1="582" x2="1265" y2="582" class="arr-dot" marker-start="url(#m-gray)" marker-end="url(#m-gray)"/>
+  <text x="1228" y="572" class="small" text-anchor="middle">锁 / 唤醒</text>
+
+  <!-- Vertical Boundary Arrows between Row 2 & Row 3 -->
+  <line x1="420" y1="642" x2="420" y2="694" class="arr-solid" marker-end="url(#m-dark)"/>
+  <text x="434" y="673" class="arrow-lbl">受控上下文 / 冻结卷宗派发（禁止透传对侧私有对话）</text>
+
+  <line x1="940" y1="698" x2="940" y2="646" class="arr-blue" marker-end="url(#m-blue)"/>
+  <text x="954" y="673" class="arrow-lbl-blue">哈希链草案回传 → interrupt 暂停终审</text>
+
+  <!-- ================= ROW 3: LANGGRAPH COGNITIVE RUNTIME & MODEL GATEWAY ================= -->
+  <!-- Card 3A: LangGraph Workflows -->
+  <rect x="48" y="698" width="1140" height="394" rx="12" class="card"/>
+  <use href="#ic-spark" x="72" y="720" width="30" height="30"/>
+  <text x="112" y="740" class="sec-title">LangGraph 可恢复核验与裁决运行时</text>
+  <rect x="492" y="720" width="164" height="24" rx="5" fill="#e6effb"/>
+  <text x="574" y="736" class="badge-txt" text-anchor="middle">Fail-Closed · 持久检查点</text>
+  <text x="670" y="738" class="sec-meta">进程重启保留 interrupt 线程，仅提议非终局草案</text>
+  <line x1="72" y1="760" x2="1164" y2="760" class="hairline"/>
+
+  <!-- Left column: Parallel Verification -->
+  <text x="76" y="790" class="mod-title">三路并行核验（独立 Schema）</text>
+  <path d="M 82 804 L 82 968 M 82 822 L 96 822 M 82 874 L 96 874 M 82 926 L 96 926 M 82 968 L 96 968" class="tree"/>
+  <text x="104" y="826" class="mono">order_logistics_verifier</text>
+  <text x="104" y="846" class="small">金额、称重容差与时间线核验</text>
+  <text x="104" y="878" class="mono">artifact_verifier</text>
+  <text x="104" y="898" class="small">元数据异常、运单与陈述矛盾</text>
+  <text x="104" y="930" class="mono">policy_retriever (as_of)</text>
+  <text x="104" y="950" class="small">锁定案件生效日现行条款快照</text>
+  <text x="104" y="974" class="mod-accent" style="font-size:13px;">→ 确定性归并 · RFC 8785 摘要封卷</text>
+
+  <!-- Center Focal Zone: Adjudication & LinUCB -->
+  <rect x="372" y="776" width="494" height="228" rx="10" class="card-focal"/>
+  <use href="#ic-scale" x="390" y="788" width="24" height="24"/>
+  <text x="422" y="806" class="mod-accent" style="font-size:17px;">裁决链、校验器与 LinUCB 对抗路由</text>
+  <text x="422" y="826" class="small">每版产物以 parent_hash → content_hash 串成不可篡改证据链</text>
+  <line x1="392" y1="838" x2="846" y2="838" stroke="#bdd3ee" stroke-width="1"/>
+
+  <text x="396" y="864" class="mod-title" style="font-size:14.5px;">1. DraftV1 + 确定性校验器</text>
+  <text x="396" y="884" class="small">Schema · 授权引用 · 退款上限</text>
+  <text x="396" y="901" class="small">私聊防泄漏校验（最多 1 次修复）</text>
+
+  <text x="634" y="864" class="mod-title" style="font-size:14.5px;">2. 8 维特征 LinUCB 路由</text>
+  <text x="634" y="884" class="small">冷启动透明规则 → 在线上下文</text>
+  <text x="634" y="901" class="small">Bandit 动态权衡质量与复核成本</text>
+
+  <text x="396" y="938" class="mod-title" style="font-size:14.5px;">3. 对抗复核官（Critic）</text>
+  <text x="396" y="958" class="small">洁净上下文逐项挑错 DraftV1</text>
+  <text x="396" y="975" class="small">阻断异议或故障默认转人工处理</text>
+
+  <text x="634" y="938" class="mod-title" style="font-size:14.5px;">4. DraftV2 + interrupt 门禁</text>
+  <text x="634" y="958" class="small">吸收修订意见并复过校验器</text>
+  <text x="634" y="975" class="small">在 HUMAN_REVIEW 持久挂起等待审批</text>
+
+  <!-- Right column: Temporal Policy RAG -->
+  <text x="892" y="790" class="mod-title">时态混合策略 RAG</text>
+  <text x="892" y="810" class="small">编辑条款不影响已冻结旧卷宗</text>
+  <path d="M 898 824 L 898 972 M 898 842 L 912 842 M 898 886 L 912 886 M 898 930 L 912 930 M 898 972 L 912 972" class="tree"/>
+  <text x="920" y="846" class="body" style="font-weight:600;">按日生效版本过滤</text>
+  <text x="920" y="865" class="mono">effective &lt;= as_of &lt; end</text>
+  <text x="920" y="890" class="body" style="font-weight:600;">余弦 + 词法/BM25 RRF</text>
+  <text x="920" y="909" class="small">pgvector HNSW / 可选 Milvus</text>
+  <text x="920" y="934" class="body" style="font-weight:600;">可选 API 重排（Rerank）</text>
+  <text x="920" y="953" class="small">与聊天模型开关独立配置</text>
+  <text x="920" y="976" class="small">故障默认关闭 · 支持只读兜底</text>
+
+  <!-- Bottom Prompt Boundary Bar -->
+  <rect x="72" y="1024" width="1092" height="48" rx="8" class="store-bar"/>
+  <text x="92" y="1053" class="mod-title" style="font-size:14.5px;">Prompt 缓存与防注入边界：</text>
+  <text x="282" y="1053" class="body">静态版本化 RFC 8785 前缀（角色指令 + Schema + 卷宗快照）与动态尾部严格分离；双方陈述与上传文件均视为不可信数据</text>
+
+  <!-- Card 3B: Model Gateway & Optional Vector -->
+  <rect x="1268" y="698" width="484" height="394" rx="12" class="card"/>
+  <use href="#ic-spark" x="1290" y="720" width="28" height="28"/>
+  <text x="1328" y="740" class="sec-title" style="font-size:20px;">模型网关与可选扩展</text>
+  <line x1="1290" y1="760" x2="1730" y2="760" class="hairline"/>
+
+  <text x="1292" y="794" class="mod-title">HTTPX / LiteLLM SDK · 可选 Proxy</text>
+  <rect x="1576" y="776" width="60" height="22" rx="5" fill="#edf2f9"/>
+  <text x="1606" y="791" class="mono" text-anchor="middle">:4000</text>
+  <text x="1292" y="820" class="body">fast / strong 双档路由 + JSON 数组 Fallback</text>
+  <text x="1292" y="842" class="small">默认 DISPUTEFLOW_OFFLINE=true 确定性离线运行</text>
+  <text x="1292" y="864" class="small">可选开启 VLM 图像核验与独立 Embedding 服务</text>
+
+  <line x1="1290" y1="892" x2="1730" y2="892" class="hairline"/>
+
+  <text x="1292" y="924" class="mod-title">可选 Profile：Milvus + etcd</text>
+  <rect x="1526" y="906" width="128" height="22" rx="5" fill="#edf2f9"/>
+  <text x="1590" y="921" class="mono" text-anchor="middle">--profile milvus</text>
+  <text x="1292" y="950" class="body">标量过滤余弦候选 + BM25 策略融合检索引擎</text>
+  <text x="1292" y="972" class="small">复用共享 MinIO 对象存储（端口 19530）</text>
+
+  <rect x="1292" y="1024" width="436" height="48" rx="8" class="store-bar"/>
+  <text x="1310" y="1053" class="small"><tspan class="mod-title" style="font-size:13.5px;">安全验证：</tspan>110/110 违规探针拦截 · 0 隐私泄漏 · 0 废旧条款</text>
+
+  <!-- Row 3 Horizontal Arrows -->
+  <line x1="1188" y1="826" x2="1265" y2="826" class="arr-solid" marker-end="url(#m-dark)"/>
+  <text x="1228" y="816" class="arrow-lbl" text-anchor="middle">模型调用</text>
+  <line x1="1188" y1="948" x2="1265" y2="948" class="arr-dot" marker-end="url(#m-gray)"/>
+  <text x="1228" y="938" class="small" text-anchor="middle">可选向量</text>
+
+  <!-- Dotted connectors down to Observability -->
+  <line x1="340" y1="1092" x2="340" y2="1136" class="arr-dot" marker-end="url(#m-gray)"/>
+  <line x1="900" y1="1092" x2="900" y2="1136" class="arr-dot" marker-end="url(#m-gray)"/>
+  <line x1="1510" y1="1092" x2="1510" y2="1136" class="arr-dot" marker-end="url(#m-gray)"/>
+
+  <!-- ================= ROW 4: CROSS-CUTTING OBSERVABILITY & BENCHMARK ================= -->
+  <rect x="48" y="1138" width="1704" height="134" rx="12" class="card"/>
+  <rect x="48" y="1138" width="7" height="134" rx="3.5" fill="#245baf"/>
+  <use href="#ic-pulse" x="74" y="1156" width="26" height="26"/>
+  <text x="110" y="1175" class="sec-title" style="font-size:19px;">全链路脱敏可观测性与离线基准体系</text>
+  <text x="454" y="1174" class="sec-meta">工作台保留完整 SQL Trace · 外部导出仅限白名单 Span、指标与前缀摘要</text>
+  <line x1="74" y1="1192" x2="1728" y2="1192" class="hairline"/>
+
+  <text x="76" y="1220" class="mod-title">OpenTelemetry → Langfuse v3 / OTLP</text>
+  <text x="76" y="1244" class="small">记录路由决策、前缀哈希、延迟与缓存命中；私聊文本、原始图像与凭证永不外泄</text>
+
+  <line x1="646" y1="1202" x2="646" y2="1256" class="hairline"/>
+  <text x="670" y="1220" class="mod-title">60 案离线基准（5 折路由对比）</text>
+  <text x="670" y="1244" class="small">策略 Recall@4 100% · 直出 3 轮全对 58.33% → Critic 复核跃升至 98.33%</text>
+
+  <line x1="1224" y1="1202" x2="1224" y2="1256" class="hairline"/>
+  <text x="1248" y="1220" class="mod-title">9 套端到端与基础设施自动化测试</text>
+  <text x="1248" y="1244" class="small">覆盖隔离护栏、900s 审批过期、Checkpoint 重启恢复、幂等补偿与真实 pgvector</text>
+</svg>
