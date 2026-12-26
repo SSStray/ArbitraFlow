@@ -22,7 +22,7 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - name: Install backend & test dependencies
         working-directory: backend
-        run: pip install -e ".[test]"
+        run: pip install -e ".[infra,test]"
       - name: Run backend test suite & architecture boundary checks
         working-directory: backend
         run: pytest -q
