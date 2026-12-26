@@ -32,8 +32,9 @@ from app.rag.service import PolicyRAGService
 from app.rl.critic_bandit import CaseFeatures, LinUCBCriticRouter
 from app.schemas.domain import AudienceScope as A
 from app.schemas.domain import CaseState as S
-from app.schemas.domain import EvidenceItem, OrderSnapshot, PartyRole, utcnow
+from app.schemas.domain import EvidenceItem, NegotiationEntry, OrderSnapshot, PartyRole, utcnow
 from app.schemas.domain import ReviewDecision as D
+from app.storage.demo_media import buyer_unboxing_png, merchant_wms_slip_png
 from app.storage.evidence_parser import EvidenceParser, observations
 from app.storage.object_store import LocalBucketStore, S3MinioStore
 
@@ -336,6 +337,13 @@ class DisputeOrchestrationService:
                 raise Conflict("evidence intake frozen")
             if data is not None:
                 parsed = self.parser.parse(data, filename, mime)
+                if text and text.strip():
+                    combined = "\n".join(
+                        part for part in (parsed.get("text", ""), text.strip()) if part
+                    )
+                    parsed["text"] = combined[:4000]
+                if filename:
+                    parsed["filename"] = filename[:160]
             else:
                 data = canonical({"text": text, "assertion": assertion}).encode()
                 parsed = {"kind": "statement", "text": text, "flags": []}
@@ -363,6 +371,23 @@ class DisputeOrchestrationService:
             enqueue(db, c, "case.evidence.uploaded", evidence_id=item["id"])
             emit(db, c, "EVIDENCE_CARD", redacted, role.scope)
             return fields(record, "raw_path", "redacted_path", "item", "parsed")
+
+    def evidence_content(self, cid, eid, scope=A.ADMIN_AUDIT):
+        with self.sessions() as db:
+            require_case(db, cid)
+            target = None
+            for row in rows(db, EvidenceArtifact, cid):
+                if row.item.get("id") == eid or str(row.id) == eid:
+                    target = row
+                    break
+            if target is None:
+                raise LookupError("evidence not found")
+            if scope not in (A.ADMIN_AUDIT, target.audience_scope):
+                raise ScopeViolationError("evidence scope denied")
+            raw = self.store.get(target.raw_path)
+            mime = target.parsed.get("mime") or "application/octet-stream"
+            filename = target.parsed.get("filename") or f"evidence-{eid}"
+            return raw, mime, filename
 
     def freeze_expired(self):
         now = utcnow()
@@ -687,6 +712,46 @@ class DisputeOrchestrationService:
                 issue="电子产品配件缺失，包裹重量差异",
                 order_amount=1299,
                 requested_amount=399,
+                claim_type="partial_refund",
+                merchant_offer_amount=0,
+                merchant_stance="仓库复核出库清单为完整套装，拒绝退款，要求买家提供快递网点红章称重证明。",
+                negotiation_history=[
+                    NegotiationEntry(
+                        actor="BUYER",
+                        action="发起仅退款（补退差价）",
+                        amount=399,
+                        summary="签收后 1 小时内开箱，发现包装内仅有左右耳机，缺少无线充电盒；电子秤实测整包 310g，申请补退充电盒差价 ¥399。",
+                        at="2026-01-16T11:00:00Z",
+                    ),
+                    NegotiationEntry(
+                        actor="MERCHANT",
+                        action="拒绝退款方案",
+                        amount=0,
+                        summary="仓库 WMS 出库复核记录显示套装配件齐全并已加盖质检章，拒绝直接退款，请买家自行联系顺丰开具红章少件证明。",
+                        at="2026-01-16T13:20:00Z",
+                    ),
+                    NegotiationEntry(
+                        actor="BUYER",
+                        action="二次协商并补传开箱称重图",
+                        amount=399,
+                        summary="顺丰派件员表示签收后无法补开红章证明，已上传带面单号 SF52006177 的开箱与 310g 称重照片，希望能尽快补发或退还 ¥399。",
+                        at="2026-01-16T15:05:00Z",
+                    ),
+                    NegotiationEntry(
+                        actor="MERCHANT",
+                        action="再次拒绝协商",
+                        amount=0,
+                        summary="坚持以仓库出库复核单为准，无法承担配件缺失责任，维持 ¥0 退款方案。",
+                        at="2026-01-16T16:40:00Z",
+                    ),
+                    NegotiationEntry(
+                        actor="PLATFORM",
+                        action="协商破裂 · 升级平台仲裁",
+                        amount=None,
+                        summary="买卖双方 2 轮自主协商无果（诉求差额 ¥399.00），买家申请平台小二介入裁决。",
+                        at="2026-01-16T16:52:00Z",
+                    ),
+                ],
                 tracking="SF52006177",
                 expected_weight_g=620,
                 shipped_weight_g=310,
@@ -712,12 +777,18 @@ class DisputeOrchestrationService:
             cid,
             PartyRole.BUYER,
             "shortage",
-            text="开箱记录，充电盒槽位为空。运单 SF52006177",
+            text="开箱照片：充电盒槽位为空，电子秤实测 310g。运单 SF52006177",
+            data=buyer_unboxing_png(),
+            filename="buyer_unboxing_310g.png",
+            mime="image/png",
         )
         self.upload(
             cid,
             PartyRole.MERCHANT,
             "intact",
-            text="装箱单显示套装完整。运单 SF52006178",
+            text="WMS 装箱复核单显示套装完整并盖质检章。运单 SF52006178",
+            data=merchant_wms_slip_png(),
+            filename="merchant_wms_packslip.png",
+            mime="image/png",
         )
         return dict(self.detail(cid), party_tokens=created["party_tokens"])

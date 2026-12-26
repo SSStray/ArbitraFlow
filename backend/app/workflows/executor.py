@@ -1,5 +1,6 @@
 from datetime import UTC
 
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.db.models import (
@@ -13,7 +14,7 @@ from app.harness.verifier import VerifiableRewardValidator
 from app.infra.mq import enqueue
 from app.schemas.agents import AdjudicationDraft
 from app.schemas.domain import CaseState as S
-from app.schemas.domain import FrozenDossierPayload, utcnow
+from app.schemas.domain import FrozenDossierPayload, OrderSnapshot, utcnow
 
 from .state_machine import Conflict, digest, mutate, require_approval
 from .stream_ledger import emit
@@ -83,8 +84,11 @@ def bound_draft(db, case, draft_hash):
     ):
         raise Conflict("draft hash mismatch")
     frozen = FrozenDossierPayload.model_validate(dossier.payload)
-    # Snapshots sealed before prior refunds were tracked imply zero refunded.
-    snapshot = {"refunded_amount": 0, **case.snapshot}
+    # Normalize snapshots sealed before optional fields existed through schema defaults.
+    try:
+        snapshot = OrderSnapshot.model_validate(case.snapshot).model_dump(mode="json")
+    except ValidationError as exc:
+        raise Conflict("invalid draft or stale snapshot") from exc
     if (
         frozen.order.model_dump(mode="json") != snapshot
         or not VerifiableRewardValidator().validate(last.payload, frozen).passed

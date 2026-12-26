@@ -3,11 +3,11 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import Field, model_validator
 from sqlalchemy import select
 
-from app.db.models import BanditObservation, TraceSpan
+from app.db.models import BanditObservation, OutboxEvent, TraceSpan
 from app.harness.profile import intake_profile
 from app.rag.vector_store import PolicyClause
 from app.schemas.domain import AudienceScope as A
@@ -147,18 +147,20 @@ async def upload(cid: str, request: Request):
     if int(request.headers.get("content-length", "0")) > MAX_BYTES + 65536:
         raise ValueError("evidence exceeds 8 MiB")
     if request.headers.get("content-type", "").startswith("multipart/form-data"):
-        async with request.form(max_files=1, max_fields=4) as form:
+        async with request.form(max_files=1, max_fields=5) as form:
             role = PartyRole(form["actor_role"])
             svc = scoped(request, cid, role.scope)
             f = form["file"]
             if not hasattr(f, "read"):
                 raise ValueError("file required")
             data = await f.read(MAX_BYTES + 1)
+            caption = form.get("caption") or form.get("text")
             return await run_in_threadpool(
                 svc.upload,
                 cid,
                 role,
                 form.get("assertion", "other"),
+                text=str(caption) if caption else None,
                 data=data,
                 filename=f.filename or "",
                 mime=f.content_type or "",
@@ -167,6 +169,22 @@ async def upload(cid: str, request: Request):
     svc = scoped(request, cid, body.actor_role.scope)
     return await run_in_threadpool(
         svc.upload, cid, body.actor_role, body.assertion, text=body.text
+    )
+
+
+@router.get("/cases/{cid}/evidence/{eid}/content")
+def evidence_content(
+    cid: str, eid: str, request: Request, scope: A = A.ADMIN_AUDIT
+):
+    svc = scoped(request, cid, scope)
+    raw, mime, _filename = svc.evidence_content(cid, eid, scope)
+    return Response(
+        content=raw,
+        media_type=mime,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=300",
+        },
     )
 
 
@@ -241,6 +259,42 @@ def metrics(svc: Admin):
             "approval_rate": sum(r.quality for r in observations)
             / max(1, len(observations)),
         }
+
+
+@router.get("/ops/outbox")
+def outbox_status(svc: Admin, limit: Annotated[int, Query(ge=1, le=100)] = 30):
+    with svc.sessions() as db:
+        all_rows = list(
+            db.scalars(select(OutboxEvent).order_by(OutboxEvent.id.desc()))
+        )
+        counts = {"PENDING": 0, "PUBLISHED": 0, "FAILED": 0}
+        for row in all_rows:
+            if row.status in counts:
+                counts[row.status] += 1
+        return {
+            "broker_status": svc.relay.status,
+            "total": len(all_rows),
+            "counts": counts,
+            "recent": [
+                fields(
+                    row,
+                    "id",
+                    "case_id",
+                    "routing_key",
+                    "status",
+                    "attempts",
+                    "created_at",
+                    "published_at",
+                )
+                for row in all_rows[:limit]
+            ],
+        }
+
+
+@router.post("/ops/outbox/replay")
+def outbox_replay(svc: Admin):
+    replayed = svc.relay.relay_once(batch=50)
+    return {"replayed": replayed, "broker_status": svc.relay.status}
 
 
 @router.get("/mcp/tools")

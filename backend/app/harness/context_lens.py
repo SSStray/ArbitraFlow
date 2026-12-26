@@ -22,6 +22,52 @@ class ContextLens:
                 result.append({k: source[k] for k in keys if k in source})
         return result
 
+    @classmethod
+    def build_scoped_memory(cls, profile, scope, sources):
+        """Assemble strictly scoped recent turns plus a bounded summary of older turns."""
+        scoped = cls.assemble(profile, scope, sources)
+        max_turns = max(1, profile.budget.max_turns)
+        max_chars = max(200, profile.budget.max_context_chars)
+        max_memory = max(120, profile.budget.max_memory_chars)
+
+        recent = []
+        used_chars = 0
+        for item in reversed(scoped):
+            item_chars = len(str(item.get("text", "")))
+            if recent and (len(recent) >= max_turns or used_chars + item_chars > max_chars):
+                break
+            recent.append(item)
+            used_chars += item_chars
+        recent.reverse()
+
+        earlier = scoped[: len(scoped) - len(recent)]
+        memory_parts = []
+        mem_len = 0
+        for item in earlier:
+            snippet = " ".join(str(item.get("text", "")).split())
+            if not snippet:
+                continue
+            entry = f"{item.get('sender', 'PARTY')}: {snippet[:90]}"
+            sep = 3 if memory_parts else 0
+            if mem_len + sep + len(entry) > max_memory:
+                remaining = max_memory - mem_len - sep
+                if remaining > 16:
+                    memory_parts.append(entry[: remaining - 1] + "…")
+                break
+            memory_parts.append(entry)
+            mem_len += sep + len(entry)
+        memory_summary = " | ".join(memory_parts)
+        return {
+            "memory_summary": memory_summary,
+            "recent": recent,
+            "stats": {
+                "compacted_turns": len(earlier),
+                "recent_turns": len(recent),
+                "context_chars": used_chars + len(memory_summary),
+                "context_budget_chars": max_chars,
+            },
+        }
+
 
 @dataclass(frozen=True)
 class Prompt:

@@ -26,6 +26,10 @@ NUMERIC = {
     "retries",
     "prefix_cache_eligible",
     "success",
+    "compacted_turns",
+    "recent_turns",
+    "context_chars",
+    "context_budget_chars",
 }
 
 _providers: dict[tuple[str, str], TracerProvider] = {}
