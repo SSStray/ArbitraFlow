@@ -62,6 +62,14 @@ class ReviewDecision(StrEnum):
     ESCALATE_MANUAL = "ESCALATE_MANUAL"
 
 
+class NegotiationEntry(StrictModel):
+    actor: Literal["BUYER", "MERCHANT", "PLATFORM"]
+    action: str = Field(min_length=1, max_length=60)
+    amount: Money | None = None
+    summary: str = Field(min_length=1, max_length=400)
+    at: AwareDatetime
+
+
 class OrderSnapshot(StrictModel):
     title: str = Field(min_length=1, max_length=120)
     category: str = Field(default="general", max_length=40)
@@ -69,6 +77,14 @@ class OrderSnapshot(StrictModel):
     order_amount: Money
     requested_amount: Money
     refunded_amount: Money = 0
+    claim_type: Literal[
+        "partial_refund", "return_refund", "full_refund", "resend", "other"
+    ] = "partial_refund"
+    merchant_offer_amount: Money | None = None
+    merchant_stance: str = Field(default="", max_length=400)
+    negotiation_history: list[NegotiationEntry] = Field(
+        default_factory=list, max_length=20
+    )
     tracking: str = Field(default="", max_length=50)
     expected_weight_g: int | None = Field(None, gt=0)
     shipped_weight_g: int | None = Field(None, ge=0)

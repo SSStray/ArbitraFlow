@@ -90,3 +90,54 @@ def test_backend_layering_boundaries():
                     assert not mod.startswith(blocked_prefixes), (
                         f"Layer violation in {py_file.name}: imports {mod}"
                     )
+
+
+def test_pre_arbitration_history_and_scoped_evidence_image_preview(settings):
+    with TestClient(create_app(settings)) as client:
+        case = client.post("/api/cases/seed-demo").json()
+        cid = case["id"]
+        snap = case["snapshot"]
+        assert snap["claim_type"] == "partial_refund"
+        assert snap["merchant_offer_amount"] == 0
+        assert len(snap["negotiation_history"]) >= 4
+        assert len(case["evidence"]) == 2
+
+        buyer_ev = next(
+            e for e in case["evidence"] if e["audience_scope"] == "BUYER_PRIVATE"
+        )
+        merchant_ev = next(
+            e for e in case["evidence"] if e["audience_scope"] == "MERCHANT_PRIVATE"
+        )
+        assert buyer_ev["item"]["kind"] == "image"
+        assert merchant_ev["item"]["kind"] == "image"
+        assert buyer_ev["item"]["observed_tracking"] == "SF52006177"
+        assert merchant_ev["item"]["observed_tracking"] == "SF52006178"
+
+        # Admin audit can preview both party evidence images
+        res_admin = client.get(
+            f"/api/cases/{cid}/evidence/{buyer_ev['item']['id']}/content"
+        )
+        assert res_admin.status_code == 200
+        assert res_admin.headers["content-type"] == "image/png"
+        assert res_admin.headers["x-content-type-options"] == "nosniff"
+        assert res_admin.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+        # Buyer scope can view buyer image but is denied merchant image
+        buyer_hdr = {
+            "Authorization": f"Bearer {case['party_tokens']['BUYER_PRIVATE']}"
+        }
+        assert (
+            client.get(
+                f"/api/cases/{cid}/evidence/{buyer_ev['item']['id']}/content?scope=BUYER_PRIVATE",
+                headers=buyer_hdr,
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get(
+                f"/api/cases/{cid}/evidence/{merchant_ev['item']['id']}/content?scope=BUYER_PRIVATE",
+                headers=buyer_hdr,
+            ).status_code
+            == 403
+        )
+

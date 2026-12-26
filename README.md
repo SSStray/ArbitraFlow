@@ -13,7 +13,7 @@
   <a href="backend/app/api/routes.py"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-REST%20%2B%20SSE-009688?style=flat-square&logo=fastapi&logoColor=white"></a>
   <a href="backend/app/workflows/graphs.py"><img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-interrupt%20%26%20checkpoint-0F766E?style=flat-square&logo=langchain&logoColor=white"></a>
   <a href="backend/app/mcp/server.py"><img alt="FastMCP" src="https://img.shields.io/badge/FastMCP-scoped%20tools-7C3AED?style=flat-square"></a>
-  <a href="frontend/package.json"><img alt="React 18" src="https://img.shields.io/badge/React%2018-Vite%20Workbench-0284C7?style=flat-square&logo=react&logoColor=white"></a>
+  <a href="frontend/package.json"><img alt="Vue 3 + Vite" src="https://img.shields.io/badge/Vue%203-Vite%20Workbench-42B883?style=flat-square&logo=vue.js&logoColor=white"></a>
   <a href="docker-compose.yml"><img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-336791?style=flat-square&logo=postgresql&logoColor=white"></a>
   <a href="docker-compose.yml"><img alt="Docker Compose" src="https://img.shields.io/badge/Docker%20Compose-v2-2496ED?style=flat-square&logo=docker&logoColor=white"></a>
 </p>
@@ -23,25 +23,35 @@
 </div>
 
 > [!NOTE]
-> **模拟执行边界 & 零后端体验模式**：ArbitraFlow 提供完整的 5 模块中文 React 治理工作台与确定性审批执行链，**所有结算动作均通过本地回执模拟器执行，不发生真实资金划转**；内置政策条款与争议案件均为合成数据。启动前端后可直接点击右上角 **「体验示例（免后端）」** 离线体验全流程，或通过 `./scripts/dev-up.sh` 一键拉起全栈 Docker 环境（默认离线确定性模型，无需任何外部 API Key）。
+> **双视角工作台（Vue 3 + Vite）与零后端体验模式**：ArbitraFlow 默认呈现 **「客服审理视图」**（零技术术语的一屏三栏对照裁决台：买卖协商破裂记录、开箱称重图 vs 商家出库单原图并排核验、平台客观疑点与双边结案告知书），并可通过顶栏一键切换 **「技术审计透视」** 展开多域隔离、LinUCB 路由、6 项零 Token 护栏、MCP 沙盒与 RabbitMQ Outbox/OTel 工程观测。**所有结算动作均通过本地回执模拟器执行，不发生真实资金划转**；启动前端后可点击右上角 **「体验示例（免后端）」** 离线体验，或通过 `./scripts/dev-up.sh` 一键拉起全栈 Docker 环境。
 
 ## 界面预览
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="docs/images/cases-queue.png"><img src="docs/images/cases-queue.png" width="100%" alt="履约争议案件队列总览：4 项运营 KPI、分状态筛选、高密度案件表与自定义建案入口"></a><br>
-      <b>案件队列总览（KPI + 状态分栏 + 自定义建案）</b>
+      <a href="docs/images/arbitrator-desk.png"><img src="docs/images/arbitrator-desk.png" width="100%" alt="客服一屏三栏对照裁决台：顶栏协商破裂差额、买家开箱称重图 vs 平台客观核验 vs 商家 WMS 装箱单、右侧 AI 判责建议与双边告知书"></a><br>
+      <b>客服一屏三栏对照裁决台（默认零技术术语视图）</b>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="docs/images/adjudication-diagnostics.png"><img src="docs/images/adjudication-diagnostics.png" width="100%" alt="三栏审理台：紧凑 Agent 诊断条、LinUCB 8 维特征、6 项零 Token 护栏与可点击溯源裁决链"></a><br>
-      <b>诊断条、Bandit 路由、零 Token 护栏与可点击溯源链</b>
+      <a href="docs/images/evidence-lightbox-compare.png"><img src="docs/images/evidence-lightbox-compare.png" width="100%" alt="买卖双方证据原图并排核验 Lightbox：买家 310g 缺件开箱实拍（SF52006177）与商家运单不符装箱单（SF52006178）同屏比对"></a><br>
+      <b>买卖双方证据原图并排核验（Lightbox 放大比对）</b>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="docs/images/intake-evidence.png"><img src="docs/images/intake-evidence.png" width="100%" alt="多模态举证与可见域切换：拖拽/文本双模举证、MinIO 哈希存证与常驻右侧风控侧栏"></a><br>
-      <b>可见域实时切换、多模态举证与常驻风控侧栏</b>
+      <a href="docs/images/negotiation-timeline.png"><img src="docs/images/negotiation-timeline.png" width="100%" alt="买卖双方协商破裂记录时间线：完整还原升级平台仲裁前多轮协商方案与分歧差额"></a><br>
+      <b>买卖协商破裂记录时间线（定位升级仲裁前因）</b>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/images/audit-lens-mode.png"><img src="docs/images/audit-lens-mode.png" width="100%" alt="技术审计透视模式：可见域切换、执行诊断条、RFC 8785 冻结卷宗、LinUCB 8 维特征与 6 项零 Token 确定性护栏"></a><br>
+      <b>技术审计透视（多域隔离 · Bandit 路由 · 零 Token 护栏）</b>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/images/cases-queue.png"><img src="docs/images/cases-queue.png" width="100%" alt="买卖协商破裂待仲裁案件队列：清晰呈现买卖方案差额、称重偏差预警与一键进入裁决"></a><br>
+      <b>待仲裁案件队列（按买卖方案差额与风险预警排单）</b>
     </td>
     <td width="50%" align="center" valign="top">
       <a href="docs/images/observability-outbox.png"><img src="docs/images/observability-outbox.png" width="100%" alt="路由与系统监控：Bandit 统计、RabbitMQ 事务 Outbox 投递台账与一键重放"></a><br>
@@ -51,7 +61,7 @@
 </table>
 
 <a href="docs/assets/architecture.svg">
-  <img src="docs/assets/architecture.svg" alt="ArbitraFlow 系统架构：买卖双方双隔离房间与人工终审员经 React/Nginx 接入 FastAPI 确定性状态机与 ContextLens，LangGraph 执行三路并行核验、RFC 8785 封卷、确定性校验与 LinUCB 对抗复核路由并在 interrupt 暂停交由人工审批与幂等模拟结算" width="100%">
+  <img src="docs/assets/architecture.svg" alt="ArbitraFlow 系统架构：买卖双方双隔离房间与人工终审员经 Vue 3 + Vite/Nginx 接入 FastAPI 确定性状态机与 ContextLens，LangGraph 执行三路并行核验、RFC 8785 封卷、确定性校验与 LinUCB 对抗复核路由并在 interrupt 暂停交由人工审批与幂等模拟结算" width="100%">
 </a>
 
 <sub>架构图按当前主干源码绘制，区分业务调用、审批执行与补偿、草案回传与基础设施依赖四类边界。点击图片可放大查看原生矢量 SVG；深度设计详见 [架构与不变量文档](docs/architecture.md)、[可靠性与运维手册](docs/reliability-and-runbook.md) 与 [六大支柱面试深挖](docs/interview-qa-six-pillars.md)。</sub>
@@ -243,7 +253,7 @@ cp .env.example .env
 
 | 服务 | 默认地址 | 说明 |
 | :--- | :--- | :--- |
-| 中文运营工作台（React + Nginx） | http://localhost:5173 | 点击 **创建演示案件（含冲突证据）** 立即体验 |
+| 中文仲裁与审计工作台（Vue 3 + Vite + Nginx） | http://localhost:5173 | 默认进入客服一屏裁决台；右上角可切换 **技术审计透视** 或 **体验示例（免后端）** |
 | 后端 API 与 Swagger 文档 | http://localhost:8020/docs | 健康检查见 [`/api/health`](http://localhost:8020/api/health) |
 | RabbitMQ 管理台 | http://localhost:15672 | `arbitraflow.events`、`arbitraflow.dlx`、`arbitraflow.dlq` |
 | MinIO 控制台 | http://localhost:9001 | Raw 原始证据桶与 Redacted 脱敏投影桶 |
@@ -430,7 +440,7 @@ ArbitraFlow/
 │   │   ├── datasets/disputeflow_bench_v1.json  # 60 个合成履约争端基准案件
 │   │   └── run_disputeflow_eval.py       # 离线确定性与在线 LLM 基准评测脚本
 │   └── tests/                            # 9 套自动化测试（E2E、过期、隔离、RAG、队列、路由）
-├── frontend/                             # React 18 + Vite + Nginx 中文运营工作台
+├── frontend/                             # Vue 3 + Vite + Nginx 双视角仲裁工作台（客服审理 + 技术审计透视）
 ├── docs/
 │   ├── assets/architecture.svg           # 原生矢量系统架构图
 │   ├── architecture.md                   # 架构与不变量深潜文档

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1320" viewBox="0 0 1800 1320" role="img" aria-labelledby="af-title af-desc">
   <title id="af-title">ArbitraFlow 系统架构图</title>
-  <desc id="af-desc">ArbitraFlow 采用双房间隐私隔离与确定性状态机架构：买卖双方与人工终审员通过 React 工作台与 Nginx 接入 FastAPI 服务，外部 MCP 客户端经 FastMCP 只读查询；FastAPI 负责 ContextLens 受众隔离、Fencing Token 乐观状态机、900 秒审批过期回滚以及人工审批后的幂等本地模拟结算与单次补偿；LangGraph 认知平面执行三路并行核验、RFC 8785 不可变卷宗封存、确定性校验、8 维特征 LinUCB 对抗复核路由，并在 interrupt 暂停交由人工终审；PostgreSQL/pgvector、MinIO 双桶、RabbitMQ 出箱与 Redis 支撑全链路可靠性，OpenTelemetry 脱敏监控横切全系统。</desc>
+  <desc id="af-desc">ArbitraFlow 采用双房间隐私隔离与确定性状态机架构：买卖双方与人工终审员通过 Vue 3 工作台与 Nginx 接入 FastAPI 服务，外部 MCP 客户端经 FastMCP 只读查询；FastAPI 负责 ContextLens 受众隔离、Fencing Token 乐观状态机、900 秒审批过期回滚以及人工审批后的幂等本地模拟结算与单次补偿；LangGraph 认知平面执行三路并行核验、RFC 8785 不可变卷宗封存、确定性校验、8 维特征 LinUCB 对抗复核路由，并在 interrupt 暂停交由人工终审；PostgreSQL/pgvector、MinIO 双桶、RabbitMQ 出箱与 Redis 支撑全链路可靠性，OpenTelemetry 脱敏监控横切全系统。</desc>
   <defs>
     <style>
       text { font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans CJK HK', sans-serif; fill: #16273d; }
@@ -118,14 +118,14 @@
   <text x="358" y="191" class="small">审阅冻结卷宗与裁决哈希链</text>
   <text x="358" y="213" class="small">批准、改额、补证、驳回或升级</text>
 
-  <!-- Card 1B: React Workbench + Nginx -->
+  <!-- Card 1B: Vue 3 Workbench + Nginx -->
   <rect x="630" y="130" width="558" height="108" rx="12" class="card"/>
   <use href="#ic-browser" x="652" y="148" width="28" height="28"/>
-  <text x="690" y="168" class="sec-title" style="font-size:20px;">React 18 + Vite 工作台 · Nginx</text>
+  <text x="690" y="168" class="sec-title" style="font-size:20px;">Vue 3 + Vite 工作台 · Nginx</text>
   <rect x="1008" y="148" width="64" height="24" rx="5" fill="#edf2f9"/>
   <text x="1040" y="164" class="mono" text-anchor="middle">:5173</text>
-  <text x="690" y="194" class="body">双隔离聊天室 · 证据冲突矩阵 · 冻结卷宗与裁决链</text>
-  <text x="690" y="216" class="small">人工终审与幂等执行面板 · 实时 SSE 与 OTel Trace 视图</text>
+  <text x="690" y="194" class="body">客服一屏三栏对照裁决 · 协商破裂记录 · 图文原件核验</text>
+  <text x="690" y="216" class="small">双边结案告知书 · 技术审计透视（隔离/Bandit/Outbox/SSE）</text>
 
   <!-- Card 1C: External MCP Clients -->
   <rect x="1268" y="130" width="484" height="108" rx="12" class="card"/>

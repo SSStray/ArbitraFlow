@@ -175,17 +175,39 @@ export const sendTurn = async (cid, actorRole, text, idempotencyKey) =>
         idempotencyKey: idempotencyKey || crypto.randomUUID(),
       });
 
-export const uploadEvidenceFile = async (cid, actorRole, assertion, file) => {
-  if (demoMode) return getDemoStore().uploadEvidenceFile(cid, actorRole, assertion, file);
+export const uploadEvidenceFile = async (
+  cid,
+  actorRole,
+  assertion,
+  file,
+  caption = "",
+) => {
+  if (demoMode) {
+    return getDemoStore().uploadEvidenceFile(
+      cid,
+      actorRole,
+      assertion,
+      file,
+      caption,
+    );
+  }
   const data = new FormData();
   data.append("file", file);
   data.append("actor_role", actorRole);
   data.append("assertion", assertion);
+  if (caption && caption.trim()) {
+    data.append("caption", caption.trim());
+  }
   return request(`/cases/${encodeURIComponent(cid)}/evidence`, {
     method: "POST",
     body: data,
   });
 };
+
+export const evidenceContentUrl = (cid, eid, scope = "ADMIN_AUDIT") =>
+  `/api/cases/${encodeURIComponent(cid)}/evidence/${encodeURIComponent(
+    eid,
+  )}/content?scope=${encodeURIComponent(scope)}`;
 
 export const uploadEvidenceText = async (cid, actorRole, assertion, text) =>
   demoMode

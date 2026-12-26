@@ -7,11 +7,11 @@ if [[ -n "${ARBITRAFLOW_ADMIN_TOKEN:-}" ]]; then
   AUTH_HEADER=(-H "Authorization: Bearer ${ARBITRAFLOW_ADMIN_TOKEN}")
 fi
 
-echo "==> [1/8] Checking /api/health at ${BASE_URL}"
+echo "==> [1/9] Checking /api/health at ${BASE_URL}"
 HEALTH=$(curl -fsS "${BASE_URL}/api/health")
 echo "$HEALTH" | grep -q '"status":"ok"'
 
-echo "==> [2/8] Creating custom dispute case"
+echo "==> [2/9] Creating custom dispute case"
 CID=$(curl -fsS -X POST "${BASE_URL}/api/cases" "${AUTH_HEADER[@]}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -33,7 +33,7 @@ CID=$(curl -fsS -X POST "${BASE_URL}/api/cases" "${AUTH_HEADER[@]}" \
   }' | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 echo "    Created case: ${CID}"
 
-echo "==> [3/8] Verifying dual-party intake & cross-scope isolation"
+echo "==> [3/9] Verifying dual-party intake & cross-scope isolation"
 curl -fsS -X POST "${BASE_URL}/api/cases/${CID}/turns" "${AUTH_HEADER[@]}" \
   -H "Content-Type: application/json" -H "Idempotency-Key: smoke-b-${CID}" \
   -d '{"actor_role":"BUYER","text":"买家私有陈述：开箱缺充电盒。"}' >/dev/null
@@ -71,7 +71,7 @@ assert len(m_mcp["structuredContent"]["result"]) == 0
 print("    Scope & FastMCP isolation verified OK")
 PY
 
-echo "==> [4/8] Verifying time-window RRF policy filtering (v2 vs historical v1)"
+echo "==> [4/9] Verifying time-window RRF policy filtering (v2 vs historical v1)"
 python3 - "${BASE_URL}" "${ARBITRAFLOW_ADMIN_TOKEN:-}" <<'PY'
 import json, sys, urllib.parse, urllib.request
 base, tok = sys.argv[1:3]
@@ -88,7 +88,7 @@ assert any(x["id"].endswith("-v1") for x in v1), v1
 print("    RRF as_of time-window filtering verified OK")
 PY
 
-echo "==> [5/8] Completing merchant turn, freezing dossier & adjudicating"
+echo "==> [5/9] Completing merchant turn, freezing dossier & adjudicating"
 curl -fsS -X POST "${BASE_URL}/api/cases/${CID}/turns" "${AUTH_HEADER[@]}" \
   -H "Content-Type: application/json" -H "Idempotency-Key: smoke-m-${CID}" \
   -d '{"actor_role":"MERCHANT","text":"商家私有陈述：仓库出库完整。"}' >/dev/null
@@ -97,7 +97,7 @@ curl -fsS -X POST "${BASE_URL}/api/cases/${CID}/freeze" "${AUTH_HEADER[@]}" \
 curl -fsS -X POST "${BASE_URL}/api/cases/${CID}/adjudicate" "${AUTH_HEADER[@]}" \
   -H "Content-Type: application/json" -d '{}' >/dev/null
 
-echo "==> [6/8] Submitting human review & verifying idempotent settlement + compensation"
+echo "==> [6/9] Submitting human review & verifying idempotent settlement + compensation"
 python3 - "${BASE_URL}" "${CID}" "${ARBITRAFLOW_ADMIN_TOKEN:-}" <<'PY'
 import json, sys, urllib.request
 base, cid, tok = sys.argv[1:4]
@@ -137,12 +137,55 @@ assert final_case["state"] == "CLOSED" and final_case["status"] == "COMPENSATED"
 print(f"    Settlement #{a1['action_id']} + idempotent retry + REVERSE #{comp['action_id']} verified OK")
 PY
 
-echo "==> [7/8] Checking Outbox ops ledger & replay endpoint"
+echo "==> [7/9] Checking Outbox ops ledger & replay endpoint"
 curl -fsS "${BASE_URL}/api/ops/outbox" "${AUTH_HEADER[@]}" | grep -q '"counts"'
 curl -fsS -X POST "${BASE_URL}/api/ops/outbox/replay" "${AUTH_HEADER[@]}" \
   -H "Content-Type: application/json" -d '{}' | grep -q '"replayed"'
 
-echo "==> [8/8] Checking Bandit routing metrics"
+echo "==> [8/9] Checking Bandit routing metrics"
 curl -fsS "${BASE_URL}/api/bandit/metrics" "${AUTH_HEADER[@]}" | grep -q '"observations"'
+
+echo "==> [9/9] Verifying seeded negotiation history & scoped PNG evidence image preview"
+python3 - "${BASE_URL}" "${ARBITRAFLOW_ADMIN_TOKEN:-}" <<'PY'
+import json, sys, urllib.error, urllib.request
+base, tok = sys.argv[1:3]
+admin_hdr = {"Authorization": f"Bearer {tok}"} if tok else {}
+req = urllib.request.Request(
+    base + "/api/cases/seed-demo",
+    data=b"{}",
+    headers={**admin_hdr, "Content-Type": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(req) as resp:
+    seeded = json.loads(resp.read())
+
+cid = seeded["id"]
+assert len(seeded["snapshot"]["negotiation_history"]) >= 4
+buyer_ev = next(e for e in seeded["evidence"] if e["audience_scope"] == "BUYER_PRIVATE")
+merchant_ev = next(e for e in seeded["evidence"] if e["audience_scope"] == "MERCHANT_PRIVATE")
+
+# Admin preview returns PNG
+img_req = urllib.request.Request(
+    f"{base}/api/cases/{cid}/evidence/{buyer_ev['item']['id']}/content",
+    headers=admin_hdr,
+)
+with urllib.request.urlopen(img_req) as resp:
+    body = resp.read()
+    assert resp.headers.get("Content-Type", "").startswith("image/png")
+    assert body.startswith(b"\x89PNG\r\n\x1a\n")
+
+# Cross-party scope denied (403)
+buyer_hdr = {"Authorization": f"Bearer {seeded['party_tokens']['BUYER_PRIVATE']}"}
+bad_req = urllib.request.Request(
+    f"{base}/api/cases/{cid}/evidence/{merchant_ev['item']['id']}/content?scope=BUYER_PRIVATE",
+    headers=buyer_hdr,
+)
+try:
+    urllib.request.urlopen(bad_req)
+    raise AssertionError("expected 403 for cross-scope evidence download")
+except urllib.error.HTTPError as exc:
+    assert exc.code == 403, f"expected 403, got {exc.code}"
+print(f"    Seeded case {cid[:8]} negotiation history + PNG preview + 403 cross-scope verified OK")
+PY
 
 echo "ALL FULL-STACK SMOKE CHECKS PASSED."

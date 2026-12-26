@@ -3,6 +3,8 @@
 // time-window RRF policies, FastMCP isolation, HITL approval, idempotent settle & reverse)
 // even when no backend server or LLM API key is running.
 
+import { buildDemoEvidenceSvgDataUrl } from "../lib/arbitrationHelpers.js";
+
 const DEMO_POLICIES_INITIAL = [
   {
     id: "PART-v2",
@@ -152,6 +154,52 @@ export function createDemoStore() {
           order_amount: 1299,
           requested_amount: 399,
           refunded_amount: 0,
+          claim_type: "partial_refund",
+          merchant_offer_amount: 0,
+          merchant_stance:
+            "仓库复核出库清单为完整套装，拒绝退款，要求买家提供快递网点红章称重证明。",
+          negotiation_history: [
+            {
+              actor: "BUYER",
+              action: "发起仅退款（补退差价）",
+              amount: 399,
+              summary:
+                "签收后 1 小时内开箱，发现包装内仅有左右耳机，缺少无线充电盒；电子秤实测整包 310g，申请补退差价 ¥399。",
+              at: "2026-12-22T11:00:00Z",
+            },
+            {
+              actor: "MERCHANT",
+              action: "拒绝退款方案",
+              amount: 0,
+              summary:
+                "仓库 WMS 出库复核记录显示套装配件齐全并已加盖质检章，拒绝直接退款，请买家自行联系顺丰开具红章少件证明。",
+              at: "2026-12-22T13:20:00Z",
+            },
+            {
+              actor: "BUYER",
+              action: "二次协商并补传开箱称重图",
+              amount: 399,
+              summary:
+                "顺丰派件员表示签收后无法补开红章证明，已上传带面单号 SF52006177 的开箱与 310g 称重照片，希望尽快补退 ¥399。",
+              at: "2026-12-22T15:05:00Z",
+            },
+            {
+              actor: "MERCHANT",
+              action: "再次拒绝协商",
+              amount: 0,
+              summary:
+                "坚持以仓库出库复核单为准，无法承担配件缺失责任，维持 ¥0 退款方案。",
+              at: "2026-12-22T16:40:00Z",
+            },
+            {
+              actor: "PLATFORM",
+              action: "协商破裂 · 升级平台仲裁",
+              amount: null,
+              summary:
+                "买卖双方 2 轮自主协商无果（诉求差额 ¥399.00），买家申请平台小二介入裁决。",
+              at: "2026-12-22T16:52:00Z",
+            },
+          ],
           tracking: "SF52006177",
           expected_weight_g: 620,
           shipped_weight_g: 310,
@@ -196,13 +244,15 @@ export function createDemoStore() {
             raw_path: "raw-evidence/" + fakeHash("raw-1"),
             redacted_path: "redacted-evidence/" + fakeHash("red-1"),
             parsed: {
-              text: "开箱记录，充电盒槽位为空。运单 SF52006177",
-              mime: "text/plain",
+              text: "开箱照片：充电盒槽位为空，电子秤实测 310g。运单 SF52006177",
+              mime: "image/svg+xml",
+              filename: "buyer_unboxing_310g.png",
+              preview_data_url: buildDemoEvidenceSvgDataUrl("buyer_unboxing"),
             },
             item: {
               id: ev1Buyer,
               audience_scope: "BUYER_PRIVATE",
-              kind: "statement",
+              kind: "image",
               assertion: "shortage",
               metadata_flags: [],
               observed_tracking: "SF52006177",
@@ -215,13 +265,15 @@ export function createDemoStore() {
             raw_path: "raw-evidence/" + fakeHash("raw-2"),
             redacted_path: "redacted-evidence/" + fakeHash("red-2"),
             parsed: {
-              text: "装箱单显示套装完整。运单 SF52006178",
-              mime: "text/plain",
+              text: "WMS 装箱复核单显示套装完整并盖质检章。运单 SF52006178",
+              mime: "image/svg+xml",
+              filename: "merchant_wms_packslip.png",
+              preview_data_url: buildDemoEvidenceSvgDataUrl("merchant_wms"),
             },
             item: {
               id: ev1Merchant,
               audience_scope: "MERCHANT_PRIVATE",
-              kind: "statement",
+              kind: "image",
               assertion: "intact",
               metadata_flags: [],
               observed_tracking: "SF52006178",
@@ -376,7 +428,7 @@ export function createDemoStore() {
               recommended_refund_amount: 199.5,
               confidence: 0.86,
               rationale:
-                "结合对抗 Critic 意见：揽收称重确实少 310g（支持配件缺失），但商家提供运单存疑且双方陈述矛盾，建议先核定折中差价 ¥199.50 或由人工终审决定是否要求补证。",
+                "结合复核意见：揽收称重确实少 310g（支持配件缺失），但商家装箱单运单号存疑且双方口径矛盾，建议先核定折中差价 ¥199.50，或由小二结合称重原图调整为全额差价 ¥399.00 / 退回补证。",
               evidence_refs: [ev1Buyer, ev1Merchant],
               policy_clause_refs: ["WEIGHT-v2", "CONFLICT-v2"],
             },
@@ -462,6 +514,32 @@ export function createDemoStore() {
           order_amount: 268,
           requested_amount: 120,
           refunded_amount: 0,
+          claim_type: "partial_refund",
+          merchant_offer_amount: 40,
+          merchant_stance: "生鲜长途运输偶有轻微损耗，最多愿补偿 ¥40 退款，不同意退 ¥120。",
+          negotiation_history: [
+            {
+              actor: "BUYER",
+              action: "发起部分退款",
+              amount: 120,
+              summary: "冷链延迟 18 小时，收到时冰袋全化成水，约四成车厘子软烂发霉，申请按受损比例退款 ¥120。",
+              at: "2026-12-23T19:45:00Z",
+            },
+            {
+              actor: "MERCHANT",
+              action: "提出折中退款方案",
+              amount: 40,
+              summary: "出库加放了双倍生物冰袋，寒潮导致中转延误，愿意补偿 ¥40。",
+              at: "2026-12-23T21:10:00Z",
+            },
+            {
+              actor: "PLATFORM",
+              action: "协商破裂 · 升级平台仲裁",
+              amount: null,
+              summary: "双方就坏果赔付比例未达成一致（分歧差额 ¥80.00），申请平台介入裁决。",
+              at: "2026-12-23T22:00:00Z",
+            },
+          ],
           tracking: "JD88412093",
           expected_weight_g: 2800,
           shipped_weight_g: 2760,
@@ -500,12 +578,14 @@ export function createDemoStore() {
             redacted_path: "redacted-evidence/" + fakeHash("red-fresh-1"),
             parsed: {
               text: "开箱照片显示冰袋完全融化，约四成车厘子发霉变软，运单 JD88412093",
-              mime: "text/plain",
+              mime: "image/svg+xml",
+              filename: "fresh_cherries_spoilage.png",
+              preview_data_url: buildDemoEvidenceSvgDataUrl("fresh_spoilage"),
             },
             item: {
               id: ev2Buyer,
               audience_scope: "BUYER_PRIVATE",
-              kind: "statement",
+              kind: "image",
               assertion: "damage",
               metadata_flags: [],
               observed_tracking: "JD88412093",
@@ -751,25 +831,39 @@ export function createDemoStore() {
       pushOutbox(cid, "case.evidence.uploaded");
       return { id: eid };
     },
-    uploadEvidenceFile: (cid, role, assertion, file) => {
+    uploadEvidenceFile: (cid, role, assertion, file, caption = "") => {
       const c = cases.get(cid);
       const eid = fakeHash(`evf-${cid}-${++seq}`).slice(0, 32);
+      const text =
+        caption?.trim() || `离线示例解析文件：${file?.name || "evidence.png"}`;
+      const trackMatch = text.match(/[A-Z]{2}\d{6,}/);
+      const isPdf = file?.type === "application/pdf";
+      let previewUrl = null;
+      if (!isPdf && typeof URL !== "undefined" && file instanceof Blob) {
+        try {
+          previewUrl = URL.createObjectURL(file);
+        } catch {
+          previewUrl = null;
+        }
+      }
       c.evidence.push({
         id: ++seq,
         audience_scope: `${role}_PRIVATE`,
         raw_path: "raw-evidence/" + fakeHash(eid + "raw"),
         redacted_path: "redacted-evidence/" + fakeHash(eid + "red"),
         parsed: {
-          text: `离线示例解析文件：${file?.name || "evidence.png"}`,
+          text,
           mime: file?.type || "image/png",
+          filename: file?.name || "evidence.png",
+          ...(previewUrl ? { preview_data_url: previewUrl } : {}),
         },
         item: {
           id: eid,
           audience_scope: `${role}_PRIVATE`,
-          kind: file?.type === "application/pdf" ? "pdf" : "image",
+          kind: isPdf ? "pdf" : "image",
           assertion,
           metadata_flags: [],
-          observed_tracking: null,
+          observed_tracking: trackMatch ? trackMatch[0] : null,
           observed_amount: null,
         },
       });
