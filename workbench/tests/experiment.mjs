@@ -1,0 +1,141 @@
+import { chromium } from 'playwright'
+import { readFile, writeFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chrome',headless:true})
+const page=await browser.newPage({viewport:{width:1440,height:900}})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+const one=selector=>page.locator(selector).first()
+const click=s=>one(s).click()
+const wait=s=>one(s).waitFor()
+page.setDefaultTimeout(24000)
+try {
+  await page.goto('http://127.0.0.1:18091/')
+  await wait('.heading')
+  const count=await page.locator('.tickets button').count()
+  await click('.trial-btn')
+  await click('.experiment nav button:has-text("离线验证")')
+  await wait('.offline')
+  assert.match(await one('.offline').innerText(),/41\.0%/)
+  await click('.link-study summary')
+  assert.match(await one('.link-study').innerText(),/24 → 40 \/ 60/)
+  assert.match(await one('.assumptions output').innerText(),/填写/)
+  await one('.assumptions input').fill('3')
+  await one('.assumptions label:nth-child(2) input').fill('5')
+  assert.match(await one('.assumptions output').innerText(),/少用 11\.9 秒/)
+  await one('.assumptions input').fill('1')
+  assert.match(await one('.assumptions output').innerText(),/多用 20\.1 秒/)
+  await click('.link-study summary')
+  await one('.offline select').selectOption('RETURN')
+  assert.match(await one('.offline').innerText(),/24 种/)
+  const artifact=page.waitForEvent('download')
+  await click('.offline a')
+  const raw=await readFile(await (await artifact).path(),'utf8')
+  assert.equal(raw.trim().split('\n').length,769)
+  await click('.experiment nav button:has-text("整单试验")')
+  await click('.experiment button.icon')
+  for(const seat of ['agent1','agent2','agent3']){
+    await page.locator('header select').selectOption(seat)
+    await click('.trial-btn')
+    await wait('.experiment[open]')
+    const seen=new Set()
+    const arms=[]
+    for(let i=0;i<6;i++){
+      const next=page.waitForResponse(r=>r.url().endsWith('/trials/next'))
+      await click('.experiment .primary')
+      await wait('.trialInfo')
+      const {ticket,sample,checks}=await (await next).json()
+      assert(!('scoringKey' in sample))
+      const code=ticket.scenario, arm=ticket.state.slice(-1)
+      assert(!(await one('.heading small').innerText()).includes(code))
+      assert.equal(!checks.length,arm==='A')
+      assert.equal(await page.locator('.assistant').count(),arm==='A'?0:1)
+      arms.push(arm)
+      assert(!seen.has(code))
+      seen.add(code)
+      const price=code.startsWith('P')
+      const at=sample.sources.findIndex(s=>s.type==='BUYER'&&s.body.includes('R42-BW')&&/黑白42|42黑白/.test(s.body))
+      const keys=price?sample.sources.slice(at,at+3):sample.sources.filter(s=>
+        (s.type==='PARCEL'&&s.body.includes('RA-02'))||
+        (s.type==='INTAKE'&&((s.label.includes('拆包')&&/RP-01(?![0-9])/.test(s.body))
+        ||s.label.includes('二次清点')||s.label.includes('更正记录'))))
+      assert.equal(keys.length,code==='R04-A'?2:3)
+      if(arm!=='A'){
+        await click('[data-pane="assistant"]')
+        await wait('.trace, .assistant .warn')
+        assert(await one('.trace').isVisible(),code+' · '+await one('.assistant').innerText())
+        assert.match(await one('.rank-label').innerText(),arm==='B'?/规则排序/:/学习排序/)
+        if(arm==='C'){
+          const asked=page.waitForResponse(r=>r.url().endsWith('/analyses'))
+          await click('.askbox button')
+          const result=await (await asked).json()
+          assert.equal(result.engine,'Qwen3-0.6B')
+          await wait('.askbox:has-text("Qwen3")')
+        }
+        for(const k of keys)assert(await page.locator('.report .jump:has-text("'+k.id+'")').count(),
+          code+' expected '+k.id+' got '+await page.locator('.report .jump').allTextContents())
+        assert(!/RP-010|面单 RP-07/.test(await one('.report').textContent()))
+        if(code.endsWith('C'))await wait('.risk-link')
+        const target=page.locator('.priority').filter({has:page.locator('button.jump:has-text("'+keys.at(-1).id+'")')}).first()
+        if(!await target.evaluate(el=>el.open))await target.locator('summary').click()
+        await target.locator('.add-group').click()
+        await click('[data-pane="ruling"]')
+      }
+      for(const k of keys)await one('fieldset input[value="'+k.id+'"]').check()
+      const ask=code.endsWith('A')||code==='R04-C'
+      if(ask){
+        await click('.ruling nav button:nth-child(2)')
+        if(code==='R04-C')await one('.ruling form select').selectOption('BUYER')
+        if(arm==='A'){
+          assert.equal(await page.locator('form button:has-text("使用补证模板")').count(),0)
+          await one('form textarea').fill(price?'请补充平台券价保规则':code==='R04-C'?'请提供封包和揽收记录':'请提供面单至开箱记录及长裤补扫记录')
+        }else await click('.ruling form button:has-text("使用补证模板")')
+        await click('.ruling form .primary')
+        await wait('#ref-SUPPLEMENT.highlight')
+        if(arm!=='A')await wait('.brief:not(:has(.waiting))')
+        for(const k of keys)assert(await one('fieldset input[value="'+k.id+'"]').isChecked())
+        await one('fieldset input[value="SUPPLEMENT"]').check()
+      }
+      if(code.endsWith('B')||code==='P04-C'||code==='R04-A'){
+        const yes=code!=='P04-C'
+        await one('.ruling form select').selectOption(yes?'GRANT':'DENY')
+        if(yes){
+          await one('input[inputmode]').fill(price?'40':'129')
+          await one('form .check input').check()
+        }
+      }else await click('.ruling nav button:has-text("转交")')
+      await one('form textarea').fill('核对原文与活动条件')
+      const completed=page.waitForResponse(r=>r.url().includes('/trials/')&&/decisions|transfer/.test(r.url()))
+      await click('.ruling form .primary')
+      const response=await (await completed).json()
+      assert(response.score,JSON.stringify(response))
+      const {score}=response
+      assert(!score.interrupted&&!score.resumed&&score.matched&&score.finalMatched&&score.keyEvidence,JSON.stringify(score))
+      assert.equal(score.requests,Number(ask))
+      assert.equal(score.firstUseful,ask)
+      assert.equal(score.redundant,0)
+      assert.equal(score.drafts,Number(ask&&arm!=='A'))
+      assert.equal(score.modelCalls,Number(arm==='C'))
+      assert.equal(score.viewed>0,arm!=='A')
+      assert.equal(score.adopted>0,arm!=='A')
+      assert(score.activeMs>0&&score.activeMs<=score.elapsedMs,JSON.stringify(score))
+      await wait('.experiment[open]')
+    }
+    assert.equal(arms.sort().join(''),'AABBCC')
+    if(seat!=='agent3')await click('.experiment .line button')
+  }
+  const dl=page.waitForEvent('download')
+  await click('.experiment .export-trials')
+  const csv=await readFile(await (await dl).path(),'utf8')
+  if(process.argv[2])await writeFile(process.argv[2],csv,{flag:'wx'})
+  const records=csv.trim().split('\r\n').slice(1).map(row=>row.split(','))
+  const rows=records.slice(-18)
+  assert.equal(rows.length,18)
+  assert.equal(rows.filter(r=>r[3]==='A'&&r[9]==='none').length,6)
+  assert.equal(rows.filter(r=>r[3]==='C'&&r[9]==='Qwen3-0.6B').length,6)
+  assert.equal(rows.filter(r=>r[3]==='B'&&r[9]==='rules').length,6)
+  assert(rows.every(r=>r[6]==='true'&&r[7]==='true'))
+  assert.equal(await page.locator('.tickets button').count(),count)
+  assert.deepEqual(errors,[])
+  console.log('PASS: 18 simulated cases, 9 follow-ups, 6 Qwen reviews and 6 balanced scenarios. No human time estimate.')
+} finally {await browser.close()}
