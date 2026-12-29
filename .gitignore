@@ -1,12 +1,23 @@
 .env
 .env.*
-!.env.example
 .data/
-backend/.data/
+*.gguf
+*.safetensors
+*.key
+*.pem
+*.pfx
+*.p12
+.npmrc
+.pypirc
+
+# Local review exports can contain free text and reviewer feedback.
+arbitraflow-feedback*.json
+arbitraflow-query-pairs*.jsonl
+arbitraflow-unlabeled*.jsonl
+review-experiment*.csv
+
 node_modules/
-frontend/node_modules/
 dist/
-frontend/dist/
 build/
 *.db
 *.db-*
@@ -30,4 +41,3 @@ resume/
 target/
 .live_cache*
 .swrbench_cache/
-/dist/
