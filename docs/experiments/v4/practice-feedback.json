@@ -1,0 +1,75 @@
+{
+  "schema": "af-rank-feedback/1",
+  "cases": [
+    {
+      "task": {
+        "dossier": 1,
+        "kind": "RETURN",
+        "sources": [
+          {
+            "id": "row-0",
+            "type": "INTAKE",
+            "label": "拆包复核 · W-31",
+            "body": "09:51:12 面单 RP-010 至拆包连续。异常筐补扫 PT-03，复核为漏扫。"
+          },
+          {
+            "id": "row-1",
+            "type": "INTAKE",
+            "label": "入库明细 · 台位 W-31",
+            "body": "11/11 10:03:29 签收 RP-01，10:08:03 正常入库上衣 SH-01 × 1。"
+          },
+          {
+            "id": "row-2",
+            "type": "INTAKE",
+            "label": "拆包复核 · W-32",
+            "body": "10:15:20 面单 RP-07 连续可见。10:22 异常筐补扫 PT-02。"
+          },
+          {
+            "id": "row-3",
+            "type": "INTAKE",
+            "label": "任务移交 · W-31",
+            "body": "10:26 RP-01 开箱复核 PT-02 任务已指派，主管将另行回复。"
+          },
+          {
+            "id": "row-4",
+            "type": "INTAKE",
+            "label": "异常筐 · W-32",
+            "body": "10:32 交接单 H-3010 对应 RP-07，异常筐 E03 补扫 PT-02。"
+          },
+          {
+            "id": "row-5",
+            "type": "INTAKE",
+            "label": "资料台 · W-31",
+            "body": "10:36 RP-01 面单与拆包录像复核 PT-02 的下载权限已开通。"
+          },
+          {
+            "id": "row-6",
+            "type": "INTAKE",
+            "label": "拆包复核 · W-31",
+            "body": "10:07:41 面单 RP-01 至开袋连续，取出上衣及一件深色物品。转交异常筐 E03，交接单 H-301。"
+          },
+          {
+            "id": "row-7",
+            "type": "INTAKE",
+            "label": "二次清点 · W-31",
+            "body": "10:34:12 交接单 H-301，异常筐 E03 核实长裤 PT-02，与上衣同包，已补扫入架。"
+          },
+          {
+            "id": "row-8",
+            "type": "INTAKE",
+            "label": "交接签退 · W-31",
+            "body": "11:45:17 早班封筐，待核实件移交下一班。"
+          }
+        ],
+        "tracking": "RP-01",
+        "line": "PT-02",
+        "focus": "",
+        "mode": "rules"
+      },
+      "preferred": [
+        "row-6",
+        "row-7"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,430 @@
+{
+  "details": [
+    {
+      "alerts": [],
+      "case": "P01-A",
+      "priority": {
+        "count": 1,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 1,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 42,
+      "topic": "UNCLEAR"
+    },
+    {
+      "alerts": [],
+      "case": "R01-A",
+      "priority": {
+        "count": 2,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 2,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 48,
+      "topic": "MISSING_LINK"
+    },
+    {
+      "alerts": [],
+      "case": "P01-B",
+      "priority": {
+        "count": 1,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 1,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 42,
+      "topic": "INCLUDED"
+    },
+    {
+      "alerts": [],
+      "case": "R01-B",
+      "priority": {
+        "count": 2,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 2,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 48,
+      "topic": "SCAN_CONFLICT"
+    },
+    {
+      "alerts": [],
+      "case": "P01-C",
+      "priority": {
+        "count": 1,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 1,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 44,
+      "topic": "EXCLUDED"
+    },
+    {
+      "alerts": [],
+      "case": "R01-C",
+      "priority": {
+        "count": 2,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 2,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 49,
+      "topic": "CHECK_SEQUENCE"
+    },
+    {
+      "alerts": [],
+      "case": "P02-A",
+      "priority": {
+        "count": 3,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 3,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 47,
+      "topic": "UNCLEAR"
+    },
+    {
+      "alerts": [],
+      "case": "R02-A",
+      "priority": {
+        "count": 4,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 4,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 51,
+      "topic": "MISSING_LINK"
+    },
+    {
+      "alerts": [],
+      "case": "P02-B",
+      "priority": {
+        "count": 3,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 3,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 47,
+      "topic": "INCLUDED"
+    },
+    {
+      "alerts": [],
+      "case": "R02-B",
+      "priority": {
+        "count": 4,
+        "first": false,
+        "missing": false,
+        "reads": 2,
+        "visible": true
+      },
+      "rules": {
+        "count": 4,
+        "first": false,
+        "missing": false,
+        "reads": 3,
+        "visible": true
+      },
+      "sources": 52,
+      "topic": "SCAN_CONFLICT"
+    },
+    {
+      "alerts": [
+        "CORRECTION"
+      ],
+      "case": "P02-C",
+      "priority": {
+        "count": 3,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 3,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 47,
+      "topic": "UNCLEAR"
+    },
+    {
+      "alerts": [
+        "REVERSAL"
+      ],
+      "case": "R02-C",
+      "priority": {
+        "count": 5,
+        "first": false,
+        "missing": false,
+        "reads": 3,
+        "visible": true
+      },
+      "rules": {
+        "count": 5,
+        "first": false,
+        "missing": false,
+        "reads": 4,
+        "visible": true
+      },
+      "sources": 52,
+      "topic": "CHECK_SEQUENCE"
+    },
+    {
+      "alerts": [],
+      "case": "P04-A",
+      "priority": {
+        "count": 4,
+        "first": false,
+        "missing": false,
+        "reads": 2,
+        "visible": false
+      },
+      "rules": {
+        "count": 4,
+        "first": false,
+        "missing": false,
+        "reads": 2,
+        "visible": false
+      },
+      "sources": 49,
+      "topic": "UNCLEAR"
+    },
+    {
+      "alerts": [],
+      "case": "R04-A",
+      "priority": {
+        "count": 5,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 5,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 52,
+      "topic": "MISSING_LINK"
+    },
+    {
+      "alerts": [],
+      "case": "P04-B",
+      "priority": {
+        "count": 4,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 4,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 49,
+      "topic": "INCLUDED"
+    },
+    {
+      "alerts": [],
+      "case": "R04-B",
+      "priority": {
+        "count": 5,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 5,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 53,
+      "topic": "SCAN_CONFLICT"
+    },
+    {
+      "alerts": [
+        "CORRECTION"
+      ],
+      "case": "P04-C",
+      "priority": {
+        "count": 4,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "rules": {
+        "count": 4,
+        "first": true,
+        "missing": false,
+        "reads": 1,
+        "visible": true
+      },
+      "sources": 49,
+      "topic": "UNCLEAR"
+    },
+    {
+      "alerts": [
+        "REVERSAL"
+      ],
+      "case": "R04-C",
+      "priority": {
+        "count": 6,
+        "first": false,
+        "missing": false,
+        "reads": 2,
+        "visible": true
+      },
+      "rules": {
+        "count": 6,
+        "first": false,
+        "missing": false,
+        "reads": 3,
+        "visible": true
+      },
+      "sources": 53,
+      "topic": "CHECK_SEQUENCE"
+    }
+  ],
+  "summary": {
+    "complex": {
+      "priority": {
+        "first": 4,
+        "total_reads": 9,
+        "visible": 6
+      },
+      "rules": {
+        "first": 4,
+        "total_reads": 11,
+        "visible": 6
+      }
+    },
+    "practice": {
+      "priority": {
+        "first": 6,
+        "total_reads": 6,
+        "visible": 6
+      },
+      "rules": {
+        "first": 6,
+        "total_reads": 6,
+        "visible": 6
+      }
+    },
+    "trial": {
+      "priority": {
+        "first": 4,
+        "total_reads": 8,
+        "visible": 5
+      },
+      "rules": {
+        "first": 4,
+        "total_reads": 9,
+        "visible": 5
+      }
+    }
+  },
+  "timings_ms": {
+    "priority": {
+      "n": 270,
+      "p50": 0.8316,
+      "p90": 1.388
+    },
+    "rules": {
+      "n": 270,
+      "p50": 0.6256,
+      "p90": 1.1954
+    }
+  },
+  "topics": {
+    "CHECK_SEQUENCE": 3,
+    "EXCLUDED": 1,
+    "INCLUDED": 3,
+    "MISSING_LINK": 3,
+    "SCAN_CONFLICT": 3,
+    "UNCLEAR": 5
+  }
+}

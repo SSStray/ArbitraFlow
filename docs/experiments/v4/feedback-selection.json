@@ -1,0 +1,276 @@
+{
+  "after": [
+    2
+  ],
+  "approved_examples": 1,
+  "before": [
+    2
+  ],
+  "history": [
+    {
+      "before": {
+        "ALL": {
+          "missed": 0,
+          "reads": 1.225,
+          "top1": 0.85,
+          "top3": 0.983333,
+          "wrong": 0
+        },
+        "PRICE": {
+          "missed": 0,
+          "reads": 1.116667,
+          "top1": 0.933333,
+          "top3": 1,
+          "wrong": 0
+        },
+        "RETURN": {
+          "missed": 0,
+          "reads": 1.333333,
+          "top1": 0.766667,
+          "top3": 0.966667,
+          "wrong": 0
+        }
+      },
+      "candidates": [
+        {
+          "rejected": [
+            "no_read_saving",
+            "PRICE_regression",
+            "RETURN_regression"
+          ],
+          "result": {
+            "ALL": {
+              "missed": 0,
+              "reads": 1.333333,
+              "top1": 0.808333,
+              "top3": 0.983333,
+              "wrong": 0
+            },
+            "PRICE": {
+              "missed": 0,
+              "reads": 1.183333,
+              "top1": 0.883333,
+              "top3": 1,
+              "wrong": 0
+            },
+            "RETURN": {
+              "missed": 0,
+              "reads": 1.483333,
+              "top1": 0.733333,
+              "top3": 0.966667,
+              "wrong": 0
+            }
+          },
+          "review_reads": [
+            1
+          ],
+          "scale": 0.5
+        },
+        {
+          "rejected": [
+            "no_read_saving",
+            "PRICE_regression",
+            "RETURN_regression"
+          ],
+          "result": {
+            "ALL": {
+              "missed": 0,
+              "reads": 1.3,
+              "top1": 0.816667,
+              "top3": 0.983333,
+              "wrong": 0
+            },
+            "PRICE": {
+              "missed": 0,
+              "reads": 1.166667,
+              "top1": 0.9,
+              "top3": 1,
+              "wrong": 0
+            },
+            "RETURN": {
+              "missed": 0,
+              "reads": 1.433333,
+              "top1": 0.733333,
+              "top3": 0.966667,
+              "wrong": 0
+            }
+          },
+          "review_reads": [
+            1
+          ],
+          "scale": 1.0
+        },
+        {
+          "rejected": [
+            "no_read_saving",
+            "RETURN_regression"
+          ],
+          "result": {
+            "ALL": {
+              "missed": 0,
+              "reads": 1.266667,
+              "top1": 0.833333,
+              "top3": 0.983333,
+              "wrong": 0
+            },
+            "PRICE": {
+              "missed": 0,
+              "reads": 1.116667,
+              "top1": 0.933333,
+              "top3": 1,
+              "wrong": 0
+            },
+            "RETURN": {
+              "missed": 0,
+              "reads": 1.416667,
+              "top1": 0.733333,
+              "top3": 0.966667,
+              "wrong": 0
+            }
+          },
+          "review_reads": [
+            1
+          ],
+          "scale": 2.0
+        },
+        {
+          "rejected": [
+            "no_read_saving",
+            "RETURN_regression"
+          ],
+          "result": {
+            "ALL": {
+              "missed": 0,
+              "reads": 1.258333,
+              "top1": 0.841667,
+              "top3": 0.983333,
+              "wrong": 0
+            },
+            "PRICE": {
+              "missed": 0,
+              "reads": 1.116667,
+              "top1": 0.933333,
+              "top3": 1,
+              "wrong": 0
+            },
+            "RETURN": {
+              "missed": 0,
+              "reads": 1.4,
+              "top1": 0.75,
+              "top3": 0.966667,
+              "wrong": 0
+            }
+          },
+          "review_reads": [
+            1
+          ],
+          "scale": 4.0
+        }
+      ],
+      "parent": "af-rank-1",
+      "picked": null,
+      "round": 1,
+      "training_error_families": [
+        "feedback-R01",
+        "fit-P04",
+        "fit-P07",
+        "fit-P08",
+        "fit-P09",
+        "fit-P10",
+        "fit-P11",
+        "fit-P12",
+        "fit-P13",
+        "fit-P15",
+        "fit-P18",
+        "fit-P20",
+        "fit-R07",
+        "fit-R08",
+        "fit-R09",
+        "fit-R11",
+        "fit-R13",
+        "fit-R17",
+        "fit-R19",
+        "fit-R20",
+        "fit-hard-P01",
+        "fit-hard-P02",
+        "fit-hard-P03",
+        "fit-hard-P04",
+        "fit-hard-P05",
+        "fit-hard-P06",
+        "fit-hard-P07",
+        "fit-hard-P08",
+        "fit-hard-P09",
+        "fit-hard-P10",
+        "fit-hard-P11",
+        "fit-hard-P12",
+        "fit-hard-R01",
+        "fit-hard-R02",
+        "fit-hard-R03",
+        "fit-hard-R04",
+        "fit-hard-R05",
+        "fit-hard-R06",
+        "fit-hard-R07",
+        "fit-hard-R08",
+        "fit-hard-R10",
+        "fit-hard-R11",
+        "fit-hard-R12"
+      ],
+      "training_misses": {
+        "PRICE": 48,
+        "RETURN": 43
+      },
+      "width": 1
+    }
+  ],
+  "parent": "af-rank-1",
+  "publish": false,
+  "rejected": true,
+  "selection": 120,
+  "selection_base": {
+    "ALL": {
+      "missed": 0,
+      "reads": 1.225,
+      "top1": 0.85,
+      "top3": 0.983333,
+      "wrong": 0
+    },
+    "PRICE": {
+      "missed": 0,
+      "reads": 1.116667,
+      "top1": 0.933333,
+      "top3": 1,
+      "wrong": 0
+    },
+    "RETURN": {
+      "missed": 0,
+      "reads": 1.333333,
+      "top1": 0.766667,
+      "top3": 0.966667,
+      "wrong": 0
+    }
+  },
+  "selection_end": {
+    "ALL": {
+      "missed": 0,
+      "reads": 1.225,
+      "top1": 0.85,
+      "top3": 0.983333,
+      "wrong": 0
+    },
+    "PRICE": {
+      "missed": 0,
+      "reads": 1.116667,
+      "top1": 0.933333,
+      "top3": 1,
+      "wrong": 0
+    },
+    "RETURN": {
+      "missed": 0,
+      "reads": 1.333333,
+      "top1": 0.766667,
+      "top3": 0.966667,
+      "wrong": 0
+    }
+  },
+  "train": 193
+}

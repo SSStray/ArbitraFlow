@@ -1,0 +1,161 @@
+{
+  "links": {
+    "B": {
+      "n": 80,
+      "positive": 60,
+      "route": 27,
+      "exact": 24,
+      "first": 24,
+      "missing": 4,
+      "suggestedOnMissing": 3,
+      "negative": 20,
+      "negativeLinks": 0,
+      "rejected": 2,
+      "links": 63,
+      "totalMs": 1425.4,
+      "p50": 17.6,
+      "p90": 21.3
+    },
+    "C": {
+      "n": 80,
+      "positive": 60,
+      "route": 45,
+      "exact": 40,
+      "first": 40,
+      "missing": 4,
+      "suggestedOnMissing": 3,
+      "negative": 20,
+      "negativeLinks": 0,
+      "rejected": 2,
+      "links": 97,
+      "totalMs": 32563.2,
+      "p50": 19,
+      "p90": 1206
+    },
+    "model": {
+      "n": 30,
+      "positive": 29,
+      "route": 18,
+      "exact": 16,
+      "first": 16,
+      "missing": 1,
+      "suggestedOnMissing": 0,
+      "negative": 1,
+      "negativeLinks": 0,
+      "rejected": 0,
+      "links": 34,
+      "totalMs": 31706,
+      "p50": 957,
+      "p90": 1258.6
+    },
+    "firstModelMs": 2174.6,
+    "wins": 16,
+    "losses": 0,
+    "byCase": {
+      "P04-A": [
+        3,
+        7
+      ],
+      "P04-B": [
+        4,
+        9
+      ],
+      "P04-C": [
+        4,
+        5
+      ],
+      "R04-A": [
+        4,
+        6
+      ],
+      "R04-B": [
+        4,
+        4
+      ],
+      "R04-C": [
+        5,
+        9
+      ]
+    }
+  },
+  "dossiers": {
+    "complex": {
+      "priority": {
+        "first": 4,
+        "total_reads": 9,
+        "visible": 6
+      },
+      "rules": {
+        "first": 4,
+        "total_reads": 11,
+        "visible": 6
+      }
+    },
+    "practice": {
+      "priority": {
+        "first": 6,
+        "total_reads": 6,
+        "visible": 6
+      },
+      "rules": {
+        "first": 6,
+        "total_reads": 6,
+        "visible": 6
+      }
+    },
+    "trial": {
+      "priority": {
+        "first": 4,
+        "total_reads": 8,
+        "visible": 5
+      },
+      "rules": {
+        "first": 4,
+        "total_reads": 9,
+        "visible": 5
+      }
+    }
+  },
+  "lookup": {
+    "combined": {
+      "abstain": 10,
+      "correct": 45,
+      "false_routes": 2,
+      "n": 60,
+      "negatives": 20,
+      "p50_ms": 0.824,
+      "p90_ms": 937.659,
+      "wrong": 5
+    },
+    "model": {
+      "abstain": 5,
+      "correct": 35,
+      "false_routes": 10,
+      "n": 60,
+      "negatives": 20,
+      "p50_ms": 402.434,
+      "p90_ms": 516.189,
+      "wrong": 20
+    },
+    "routing": {
+      "abstain": 11,
+      "none": 17,
+      "qwen": 19,
+      "rule": 33
+    },
+    "rules": {
+      "abstain": 29,
+      "correct": 27,
+      "false_routes": 2,
+      "n": 60,
+      "negatives": 20,
+      "p50_ms": 0.615,
+      "p90_ms": 0.827,
+      "wrong": 4
+    }
+  },
+  "correctGainCI": [
+    0.18333,
+    0.41667
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "cases": 192,
+  "file_sha256": "8b5c20ef20b4d74eed8a44e175d74a918ff73b3787b1c0cd9a1d364dd81afbbc",
+  "paired": {
+    "ALL": {
+      "ci95": [
+        -1.23438,
+        -0.76042
+      ],
+      "families": 48,
+      "losses": 2,
+      "mean_delta": -0.99479,
+      "median_delta": -0.875,
+      "sign_p_two_sided": 4.11091605e-10,
+      "ties": 6,
+      "wins": 40
+    },
+    "PRICE": {
+      "ci95": [
+        -1.375,
+        -0.69792
+      ],
+      "families": 24,
+      "losses": 2,
+      "mean_delta": -1.04167,
+      "median_delta": -1,
+      "sign_p_two_sided": 0.0000660419464,
+      "ties": 1,
+      "wins": 21
+    },
+    "RETURN": {
+      "ci95": [
+        -1.26042,
+        -0.65625
+      ],
+      "families": 24,
+      "losses": 0,
+      "mean_delta": -0.94792,
+      "median_delta": -0.75,
+      "sign_p_two_sided": 0.00000381469727,
+      "ties": 5,
+      "wins": 19
+    }
+  },
+  "release_blockers": [],
+  "repeats": 4,
+  "summary": {
+    "input": {
+      "fallbacks": 0,
+      "mean_chars": 99.13,
+      "p50_ms": 0.0059,
+      "p90_ms": 0.0066,
+      "scores": {
+        "ALL": {
+          "missed": 0,
+          "reads": 2.546875,
+          "top1": 0.234375,
+          "top3": 0.734375,
+          "wrong": 0
+        },
+        "PRICE": {
+          "missed": 0,
+          "reads": 2.520833,
+          "top1": 0.229167,
+          "top3": 0.739583,
+          "wrong": 0
+        },
+        "RETURN": {
+          "missed": 0,
+          "reads": 2.572917,
+          "top1": 0.239583,
+          "top3": 0.729167,
+          "wrong": 0
+        }
+      }
+    },
+    "learned": {
+      "fallbacks": 0,
+      "mean_chars": 57.16,
+      "p50_ms": 0.1086,
+      "p90_ms": 0.1258,
+      "scores": {
+        "ALL": {
+          "missed": 0,
+          "reads": 1.432292,
+          "top1": 0.703125,
+          "top3": 0.96875,
+          "wrong": 0
+        },
+        "PRICE": {
+          "missed": 0,
+          "reads": 1.302083,
+          "top1": 0.760417,
+          "top3": 1,
+          "wrong": 0
+        },
+        "RETURN": {
+          "missed": 0,
+          "reads": 1.5625,
+          "top1": 0.645833,
+          "top3": 0.9375,
+          "wrong": 0
+        }
+      }
+    },
+    "qwen": {
+      "fallbacks": 0,
+      "mean_chars": 90.89,
+      "p50_ms": 451.73855,
+      "p90_ms": 479.1252,
+      "scores": {
+        "ALL": {
+          "missed": 0,
+          "reads": 2.317708,
+          "top1": 0.385417,
+          "top3": 0.760417,
+          "wrong": 0
+        },
+        "PRICE": {
+          "missed": 0,
+          "reads": 2.21875,
+          "top1": 0.427083,
+          "top3": 0.770833,
+          "wrong": 0
+        },
+        "RETURN": {
+          "missed": 0,
+          "reads": 2.416667,
+          "top1": 0.34375,
+          "top3": 0.75,
+          "wrong": 0
+        }
+      }
+    },
+    "rules": {
+      "fallbacks": 0,
+      "mean_chars": 94.8,
+      "p50_ms": 0.0007,
+      "p90_ms": 0.0008,
+      "scores": {
+        "ALL": {
+          "missed": 0,
+          "reads": 2.427083,
+          "top1": 0.265625,
+          "top3": 0.796875,
+          "wrong": 0
+        },
+        "PRICE": {
+          "missed": 0,
+          "reads": 2.34375,
+          "top1": 0.270833,
+          "top3": 0.8125,
+          "wrong": 0
+        },
+        "RETURN": {
+          "missed": 0,
+          "reads": 2.510417,
+          "top1": 0.260417,
+          "top3": 0.78125,
+          "wrong": 0
+        }
+      }
+    }
+  },
+  "version": "af-rank-1"
+}
